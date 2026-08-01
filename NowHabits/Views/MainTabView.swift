@@ -1,10 +1,3 @@
-//
-//  MainTabView.swift
-//  NowHabits
-//
-//  Created by Shreyans Yadav on 08/07/26.
-//
-
 import SwiftUI
 
 struct MainTabView: View {
@@ -18,13 +11,16 @@ struct MainTabView: View {
                 HabitsView(petVM: petVM, subscriptionVM: subscriptionVM, isPaywallPresented: $isPaywallPresented)
             }
 
+            Tab("Leaderboard", systemImage: "trophy.fill") {
+                LeaderboardView(subscriptionVM: subscriptionVM)
+            }
 
             Tab("Analytics", systemImage: "graph.2d") {
                 AnalyticsView()
             }
 
             Tab("Settings", systemImage: "gear") {
-                SettingsView()
+                SettingsView(subscriptionVM: subscriptionVM)
             }
         }
         .sheet(isPresented: $isPaywallPresented) {
@@ -32,4 +28,3 @@ struct MainTabView: View {
         }
     }
 }
-

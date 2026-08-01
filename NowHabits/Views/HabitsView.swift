@@ -1,4 +1,3 @@
-//
 //  HabitsView.swift
 //  NowHabits
 //
@@ -17,68 +16,86 @@ struct HabitsView: View {
     @Binding var isPaywallPresented: Bool
     @State private var showingAddHabitSheet = false
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    // Header Dashboard
-                    DashboardHeaderView(totalCount: habits.count, completedCount: habits.filter(\.isCompletedToday).count) {
-                        if habits.count >= 5 && !subscriptionVM.isPremium {
-                            isPaywallPresented = true
-                        } else {
-                            showingAddHabitSheet = true
-                        }
-                    }
+    // MARK: - Arc Celebration Popup States
+    @State private var showArcPopup = false
+    @State private var activeCount = 0
+    @State private var activeHabitName = ""
 
-                    if habits.isEmpty {
-                        ContentUnavailableView {
-                            Label("No Habits Tracked", systemImage: "plus.circle.fill")
-                        } description: {
-                            Text("Tap the button above to begin building your habits.")
-                        }
-                        .padding(.top, 60)
-                    } else {
-                        LazyVStack(spacing: 12) {
-                            ForEach(habits) { habit in
-                                NavigationLink {
-                                    HabitDetailView(habit: habit)
-                                } label: {
-                                    InteractiveHabitCard(habit: habit, onToggle: {
-                                        toggleHabitCompletion(habit)
-                                    })
-                                }
+    var body: some View {
+        ZStack {
+            // MARK: - Main Content Layer
+            NavigationStack {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        // Header Dashboard
+                        DashboardHeaderView(totalCount: habits.count, completedCount: habits.filter(\.isCompletedToday).count) {
+                            if habits.count >= 5 && !subscriptionVM.isPremium {
+                                isPaywallPresented = true
+                            } else {
+                                showingAddHabitSheet = true
                             }
                         }
-                        .padding(.horizontal)
+
+                        if habits.isEmpty {
+                            ContentUnavailableView {
+                                Label("No Habits Tracked", systemImage: "plus.circle.fill")
+                            } description: {
+                                Text("Tap the button above to begin building your habits.")
+                            }
+                            .padding(.top, 60)
+                        } else {
+                            LazyVStack(spacing: 12) {
+                                ForEach(habits) { habit in
+                                    NavigationLink {
+                                        HabitDetailView(habit: habit)
+                                    } label: {
+                                        InteractiveHabitCard(habit: habit, onToggle: {
+                                            toggleHabitCompletion(habit)
+                                        })
+                                    }
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
                     }
+                    .padding(.bottom, 110)
+                    .padding(.vertical)
                 }
-                .padding(.bottom, 110)
-                .padding(.vertical)
+                .navigationTitle("Today's Habits")
+                .navigationBarHidden(true)
+                .background(
+                    ZStack {
+                        Color(.systemBackground)
+                        Circle()
+                            .fill(Color.purple.opacity(0.06))
+                            .frame(width: 350, height: 350)
+                            .blur(radius: 70)
+                            .offset(x: 180, y: -150)
+                    }
+                    .ignoresSafeArea()
+                )
             }
-            .navigationTitle("Today's Habits")
-            .navigationBarHidden(true)
-            .background(
-                ZStack {
-                    Color(.systemBackground)
-                    Circle()
-                        .fill(Color.purple.opacity(0.06))
-                        .frame(width: 350, height: 350)
-                        .blur(radius: 70)
-                        .offset(x: 180, y: -150)
-                }
-                .ignoresSafeArea()
-            )
-        }
-        .onAppear {
-            verifyDailyRolloverResets()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            if newPhase == .active {
+            .onAppear {
                 verifyDailyRolloverResets()
             }
-        }
-        .sheet(isPresented: $showingAddHabitSheet) {
-            AddEditHabitView()
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active {
+                    verifyDailyRolloverResets()
+                }
+            }
+            .sheet(isPresented: $showingAddHabitSheet) {
+                AddEditHabitView()
+            }
+
+            // MARK: - Full Screen Animated Celebration Popup
+            if showArcPopup {
+                ArcHabitPopupView(
+                    isPresented: $showArcPopup,
+                    habitName: activeHabitName,
+                    streakCount: activeCount
+                )
+                .zIndex(100) // Keeps popup floating over navigation bars & scroll content
+            }
         }
     }
 
@@ -99,6 +116,15 @@ struct HabitsView: View {
             if habit.isCompletedToday {
                 habit.completedDays += 1
                 habit.completionHistory.append(Date())
+                
+                // Set name & count from the completed Habit model
+                activeHabitName = habit.habitName
+                activeCount = habit.completedDays
+                
+                // Trigger the animated celebration popup
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    showArcPopup = true
+                }
             } else {
                 habit.completedDays = max(0, habit.completedDays - 1)
                 let calendar = Calendar.current
@@ -201,8 +227,8 @@ struct InteractiveHabitCard: View {
                 }
                 
                 HStack(spacing: 6) {
-                    Label("\(habit.currentStreak)d Streak", systemImage: "flame.fill")
-                        .foregroundStyle(habit.currentStreak > 0 ? .orange : .secondary)
+                    Label("\(habit.completedDays) Days", systemImage: "flame.fill")
+                        .foregroundStyle(habit.completedDays > 0 ? .orange : .secondary)
                     
                     Text("•")
                         .foregroundStyle(.tertiary)

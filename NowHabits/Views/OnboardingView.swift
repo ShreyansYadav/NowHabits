@@ -1,4 +1,10 @@
+//
+//  OnboardingView.swift
+//  NowHabits
+//
+
 import SwiftUI
+import AuthenticationServices
 
 // MARK: - Onboarding Data Models
 enum OnboardingScreenType {
@@ -8,6 +14,7 @@ enum OnboardingScreenType {
     case timePicker(title: String, subtitle: String, hamsterMood: String)
     case calculatingPlan(title: String, hamsterMood: String)
     case commitmentPledge(title: String, subtitle: String, hamsterMood: String)
+    case signIn(title: String, subtitle: String, hamsterMood: String)
 }
 
 struct OnboardingStepData: Identifiable {
@@ -15,7 +22,7 @@ struct OnboardingStepData: Identifiable {
     let type: OnboardingScreenType
 }
 
-// MARK: - Main 30-Screen Onboarding View
+// MARK: - Main Onboarding View
 struct OnboardingView: View {
     @ObservedObject var subscriptionVM: SubscriptionViewModel
     @State private var currentStepIndex = 0
@@ -25,7 +32,7 @@ struct OnboardingView: View {
     @State private var hamsterBounce = false
     @State private var calculationProgress: Double = 0.0
     
-    // 30 Discrete Onboarding Steps
+    // Discrete Onboarding Steps with Integrated Sign-In
     private let steps: [OnboardingStepData] = [
         // Phase 1: Hook & Welcome (1–3)
         .init(type: .hero(title: "Welcome to NowHabits", subtitle: "Let's build a routine you'll actually stick to.", hamsterMood: "Excited", actionTitle: "Let's Do It")),
@@ -65,28 +72,49 @@ struct OnboardingView: View {
         .init(type: .commitmentPledge(title: "Make The Pledge", subtitle: "I commit to showing up for myself every day, even when motivation is low.", hamsterMood: "Focused")),
         .init(type: .hero(title: "Pledge Signed!", subtitle: "Your journey starts now.", hamsterMood: "Excited", actionTitle: "Build My Plan")),
         
-        // Phase 6: Plan Generation & Completion (29–31)
+        // Phase 6: Plan, Auth & Completion (29–32)
         .init(type: .calculatingPlan(title: "Designing Your Custom Blueprint...", hamsterMood: "Focused")),
         .init(type: .hero(title: "Your Plan is Ready!", subtitle: "Based on your answers, you have a 92% predicted success rate.", hamsterMood: "Excited", actionTitle: "View My Plan")),
+        .init(type: .signIn(title: "Save Your Progress", subtitle: "Sign in to keep your streaks, level, and XP safe across devices.", hamsterMood: "Excited")),
         .init(type: .hero(title: "Unlock Full Access", subtitle: "Start your streak with unlimited habit tracking and XP ranks.", hamsterMood: "Happy", actionTitle: "Start Journey"))
     ]
     
     var body: some View {
         ZStack {
-            // MARK: - Prayer-Style Gradient Background
-            LinearGradient(
-                colors: [
-                    Color(red: 0.15, green: 0.08, blue: 0.25),
-                    Color(red: 0.32, green: 0.10, blue: 0.42),
-                    Color(red: 0.90, green: 0.40, blue: 0.30)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
+            // MARK: - Dynamic Background (Strong Gradient ONLY on Screen 1, Light Gradient on rest)
+            if currentStepIndex == 0 {
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.15, green: 0.08, blue: 0.25),
+                        Color(red: 0.32, green: 0.10, blue: 0.42),
+                        Color(red: 0.90, green: 0.40, blue: 0.30)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+            } else {
+                // Light Gradient Style inspired by reference UI
+                ZStack {
+                    Color(red: 0.97, green: 0.96, blue: 0.98).ignoresSafeArea()
+                    
+                    // Soft organic gradient glow at top-left & bottom-right
+                    Circle()
+                        .fill(Color.purple.opacity(0.12))
+                        .frame(width: 320, height: 320)
+                        .blur(radius: 60)
+                        .offset(x: -120, y: -200)
+                    
+                    Circle()
+                        .fill(Color.indigo.opacity(0.10))
+                        .frame(width: 280, height: 280)
+                        .blur(radius: 50)
+                        .offset(x: 140, y: 300)
+                }
+            }
             
             VStack(spacing: 0) {
-                // Top Navigation Bar (Back Button only, NO step counter/dots)
+                // Top Navigation Bar
                 HStack {
                     if currentStepIndex > 0 && currentStepIndex < steps.count - 1 {
                         Button {
@@ -96,9 +124,11 @@ struct OnboardingView: View {
                         } label: {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: 18, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.8))
+                                .foregroundStyle(currentStepIndex == 0 ? .white : .primary)
                                 .padding(12)
-                                .background(Circle().fill(Color.white.opacity(0.12)))
+                                .background(
+                                    Circle().fill(currentStepIndex == 0 ? Color.white.opacity(0.12) : Color.black.opacity(0.05))
+                                )
                         }
                     }
                     Spacer()
@@ -111,7 +141,7 @@ struct OnboardingView: View {
                 // Hero Mascot Rendering
                 ZStack {
                     Circle()
-                        .fill(Color.white.opacity(0.10))
+                        .fill(currentStepIndex == 0 ? Color.white.opacity(0.10) : Color.purple.opacity(0.08))
                         .frame(width: 200, height: 200)
                         .blur(radius: 20)
                     
@@ -132,11 +162,11 @@ struct OnboardingView: View {
                         VStack(spacing: 12) {
                             Text(title)
                                 .font(.system(size: 32, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(currentStepIndex == 0 ? .white : .primary)
                                 .multilineTextAlignment(.center)
                             Text(subtitle)
                                 .font(.system(size: 16, weight: .medium, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.8))
+                                .foregroundStyle(currentStepIndex == 0 ? Color.white.opacity(0.8) : Color.secondary)
                                 .multilineTextAlignment(.center)
                                 .lineSpacing(4)
                         }
@@ -146,12 +176,12 @@ struct OnboardingView: View {
                         VStack(spacing: 14) {
                             Text(title)
                                 .font(.system(size: 26, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                                 .multilineTextAlignment(.center)
                             
                             Text(subtitle)
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.75))
+                                .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                             
                             VStack(spacing: 10) {
@@ -163,17 +193,18 @@ struct OnboardingView: View {
                                         HStack {
                                             Text(option)
                                                 .font(.system(size: 16, weight: .bold, design: .rounded))
-                                                .foregroundStyle(selectedOption == option ? .black : .white)
+                                                .foregroundStyle(selectedOption == option ? .white : .primary)
                                             Spacer()
                                             if selectedOption == option {
                                                 Image(systemName: "checkmark.circle.fill")
-                                                    .foregroundStyle(.black)
+                                                    .foregroundStyle(.white)
                                             }
                                         }
                                         .padding(.horizontal, 20)
                                         .padding(.vertical, 16)
-                                        .background(selectedOption == option ? Color.white : Color.white.opacity(0.12))
+                                        .background(selectedOption == option ? Color.purple : Color.white)
                                         .clipShape(RoundedRectangle(cornerRadius: 16))
+                                        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
                                     }
                                 }
                             }
@@ -185,12 +216,12 @@ struct OnboardingView: View {
                         VStack(spacing: 12) {
                             Text(title)
                                 .font(.system(size: 26, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                                 .multilineTextAlignment(.center)
                             
                             Text(subtitle)
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.75))
+                                .foregroundStyle(.secondary)
                                 .multilineTextAlignment(.center)
                             
                             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -205,11 +236,12 @@ struct OnboardingView: View {
                                     } label: {
                                         Text(option)
                                             .font(.system(size: 14, weight: .bold, design: .rounded))
-                                            .foregroundStyle(isSelected ? .black : .white)
+                                            .foregroundStyle(isSelected ? .white : .primary)
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 14)
-                                            .background(isSelected ? Color.white : Color.white.opacity(0.12))
+                                            .background(isSelected ? Color.purple : Color.white)
                                             .clipShape(RoundedRectangle(cornerRadius: 14))
+                                            .shadow(color: Color.black.opacity(0.04), radius: 6, x: 0, y: 3)
                                     }
                                 }
                             }
@@ -221,16 +253,17 @@ struct OnboardingView: View {
                         VStack(spacing: 12) {
                             Text(title)
                                 .font(.system(size: 26, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                             Text(subtitle)
                                 .font(.system(size: 14, weight: .medium, design: .rounded))
-                                .foregroundStyle(Color.white.opacity(0.75))
+                                .foregroundStyle(.secondary)
                             
                             DatePicker("", selection: $selectedTime, displayedComponents: .hourAndMinute)
                                 .datePickerStyle(.wheel)
                                 .labelsHidden()
-                                .background(Color.white.opacity(0.15))
+                                .background(Color.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 4)
                                 .padding(.horizontal)
                         }
                         .padding(.horizontal, 24)
@@ -239,16 +272,17 @@ struct OnboardingView: View {
                         VStack(spacing: 16) {
                             Text(title)
                                 .font(.system(size: 28, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                             
                             Text("\"\(subtitle)\"")
                                 .font(.system(size: 16, weight: .medium, design: .serif))
                                 .italic()
-                                .foregroundStyle(Color.white.opacity(0.9))
+                                .foregroundStyle(.primary.opacity(0.85))
                                 .multilineTextAlignment(.center)
                                 .padding()
-                                .background(Color.white.opacity(0.10))
+                                .background(Color.white)
                                 .clipShape(RoundedRectangle(cornerRadius: 18))
+                                .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 5)
                         }
                         .padding(.horizontal, 28)
                         
@@ -256,16 +290,58 @@ struct OnboardingView: View {
                         VStack(spacing: 20) {
                             Text(title)
                                 .font(.system(size: 24, weight: .black, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.primary)
                             
                             ProgressView(value: calculationProgress)
-                                .tint(.white)
+                                .tint(.purple)
                                 .scaleEffect(x: 1, y: 3, anchor: .center)
                                 .padding(.horizontal, 40)
                         }
                         .onAppear {
                             startPlanCalculation()
                         }
+
+                    case .signIn(let title, let subtitle, _):
+                        VStack(spacing: 18) {
+                            VStack(spacing: 8) {
+                                Text(title)
+                                    .font(.system(size: 26, weight: .black, design: .rounded))
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.center)
+
+                                Text(subtitle)
+                                    .font(.system(size: 14, weight: .medium, design: .rounded))
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
+
+                            // Sign In with Apple Button
+                            SignInWithAppleButton(.signIn) { request in
+                                request.requestedScopes = [.fullName, .email]
+                            } onCompletion: { result in
+                                switch result {
+                                case .success:
+                                    advanceStep()
+                                case .failure(let error):
+                                    print("Authentication failed: \(error.localizedDescription)")
+                                }
+                            }
+                            .signInWithAppleButtonStyle(.black)
+                            .frame(height: 52)
+                            .clipShape(Capsule())
+                            .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 4)
+
+                            // Skip Button
+                            Button {
+                                advanceStep()
+                            } label: {
+                                Text("Skip for now")
+                                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.vertical, 8)
+                            }
+                        }
+                        .padding(.horizontal, 28)
                     }
                 }
                 .id(currentStepIndex)
@@ -273,19 +349,19 @@ struct OnboardingView: View {
                 
                 Spacer()
                 
-                // Bottom Action Button (Hidden during SingleSelect auto-advance)
+                // Bottom Action Button
                 if shouldShowBottomButton() {
                     Button {
                         advanceStep()
                     } label: {
                         Text(getActionButtonTitle())
                             .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(currentStepIndex == 0 ? .black : .white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 18)
-                            .background(Color.white)
+                            .background(currentStepIndex == 0 ? Color.white : Color.purple)
                             .clipShape(Capsule())
-                            .shadow(color: Color.black.opacity(0.25), radius: 12, x: 0, y: 6)
+                            .shadow(color: currentStepIndex == 0 ? Color.black.opacity(0.2) : Color.purple.opacity(0.3), radius: 12, x: 0, y: 6)
                     }
                     .buttonStyle(ScaleButtonStyle())
                     .padding(.horizontal, 28)
@@ -317,17 +393,16 @@ struct OnboardingView: View {
              .multiSelect(_, _, _, let mood),
              .timePicker(_, _, let mood),
              .calculatingPlan(_, let mood),
-             .commitmentPledge(_, _, let mood):
+             .commitmentPledge(_, _, let mood),
+             .signIn(_, _, let mood):
             return mood
         }
     }
     
     private func shouldShowBottomButton() -> Bool {
         switch steps[currentStepIndex].type {
-        case .singleSelect:
-            return false // Auto advances upon tap
-        case .calculatingPlan:
-            return false // Auto advances upon progress completion
+        case .singleSelect, .calculatingPlan, .signIn:
+            return false // Auto-advances or handled internally
         default:
             return true
         }
@@ -358,5 +433,14 @@ struct OnboardingView: View {
                 advanceStep()
             }
         }
+    }
+}
+
+// MARK: - Helper Button Style
+struct ScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }

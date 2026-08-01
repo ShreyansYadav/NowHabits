@@ -1,94 +1,270 @@
+//
+//  SettingsView.swift
+//  NowHabits
+//
+
 import SwiftUI
-import SwiftData
+import StoreKit
 
 struct SettingsView: View {
-    @Environment(\.modelContext) private var modelContext
+    @ObservedObject var subscriptionVM: SubscriptionViewModel
     
-    // User Defaults saved automatically
-    @AppStorage("isDarkMode") private var isDarkMode = false
-    @AppStorage("notificationsEnabled") private var notificationsEnabled = true
+    // MARK: - AppStorage State Properties
+    @AppStorage("user_profile_name") private var userName: String = "Shreyans Yadav"
+    @AppStorage("user_profile_email") private var userEmail: String = "shreyans@nowhabits.app"
+    @AppStorage("app_theme_mode") private var selectedTheme: AppTheme = .system
+    @AppStorage("enable_haptics") private var enableHaptics: Bool = true
+    @AppStorage("enable_daily_reminder") private var enableDailyReminder: Bool = true
+    @AppStorage("daily_reminder_time") private var reminderTime: Date = Date()
+    @AppStorage("sound_effects_enabled") private var enableSoundEffects: Bool = true
     
-    // Alert State
-    @State private var showingDeleteAlert = false
-    
+    // MARK: - Local Sheets & Modals
+    @State private var showingEditProfile: Bool = false
+    @State private var showingExportAlert: Bool = false
+    @State private var showingClearDataAlert: Bool = false
+    @Environment(\.requestReview) private var requestReview
+
     var body: some View {
         NavigationStack {
             List {
-                // MARK: - Preferences Section
+                // MARK: - Section 1: User Profile Header
                 Section {
-                    Toggle(isOn: $isDarkMode) {
-                        Label("Dark Mode", systemImage: isDarkMode ? "moon.fill" : "sun.max.fill")
-                            .foregroundStyle(isDarkMode ? .indigo : .orange)
+                    HStack(spacing: 16) {
+                        ZStack {
+                            Circle()
+                                .fill(LinearGradient(colors: [.purple, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 60, height: 60)
+                            
+                            Text(getInitials(name: userName))
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(.white)
+                        }
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(userName)
+                                    .font(.headline)
+                                
+                                if subscriptionVM.isPremium {
+                                    Text("PRO")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(LinearGradient(colors: [.purple, .orange], startPoint: .leading, endPoint: .trailing))
+                                        .foregroundStyle(.white)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                            
+                            Text(userEmail)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        
+                        Spacer()
+                        
+                        Button {
+                            showingEditProfile = true
+                        } label: {
+                            Image(systemName: "pencil.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(.purple)
+                        }
                     }
-                    .tint(.accentColor)
-                    
-                    Toggle(isOn: $notificationsEnabled) {
-                        Label("Daily Reminders", systemImage: "bell.badge.fill")
-                            .foregroundStyle(.red)
-                    }
-                    .tint(.accentColor)
-                } header: {
-                    Text("Preferences")
-                } footer: {
-                    Text("Global notification settings override individual habit reminders.")
+                    .padding(.vertical, 4)
                 }
-                
-                // MARK: - Data Management Section
-                Section("Data Management") {
-                    Button {
-                        // Action for exporting data (can be built out later)
-                    } label: {
-                        Label("Export Data to CSV", systemImage: "arrow.down.doc.fill")
-                            .foregroundStyle(.green)
-                    }
-                    
-                    Button(role: .destructive) {
-                        showingDeleteAlert = true
-                    } label: {
-                        Label("Erase All Habits", systemImage: "trash.fill")
-                            .foregroundStyle(.red)
+
+                // MARK: - Section 2: Membership & Subscription
+                Section("Subscription") {
+                    HStack {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Membership Status")
+                                    .font(.body)
+                                Text(subscriptionVM.isPremium ? "NowHabits Pro Active" : "Free Plan")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: subscriptionVM.isPremium ? "crown.fill" : "sparkles")
+                                .foregroundStyle(subscriptionVM.isPremium ? .yellow : .purple)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            subscriptionVM.isShowingPaywall = true
+                        } label: {
+                            Text(subscriptionVM.isPremium ? "Manage" : "Upgrade")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(subscriptionVM.isPremium ? Color.primary : Color.white)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6)
+                                .background(subscriptionVM.isPremium ? Color(.tertiarySystemFill) : Color.purple)
+                                .clipShape(Capsule())
+                        }
                     }
                 }
-                
-                // MARK: - About Section
-                Section("About NowHabits") {
-                    LabeledContent {
-                        Text("1.0.0")
-                            .foregroundStyle(.secondary)
+
+                // MARK: - Section 3: App Experience & Customization
+                Section("Preferences") {
+                    // Theme Picker
+                    Picker(selection: $selectedTheme) {
+                        ForEach(AppTheme.allCases) { theme in
+                            Text(theme.rawValue).tag(theme)
+                        }
                     } label: {
-                        Label("Version", systemImage: "info.circle.fill")
-                            .foregroundStyle(.blue)
+                        Label("Appearance", systemImage: "paintpalette.fill")
+                            .foregroundStyle(.purple)
                     }
-                    
-                    Link(destination: URL(string: "https://apple.com")!) {
-                        Label("Privacy Policy", systemImage: "hand.raised.fill")
+
+                    // Haptic Feedback Switch
+                    Toggle(isOn: $enableHaptics) {
+                        Label("Haptic Feedback", systemImage: "hand.tap.fill")
+                            .foregroundStyle(.purple)
+                    }
+
+                    // Sound Effects Switch
+                    Toggle(isOn: $enableSoundEffects) {
+                        Label("Sound Effects", systemImage: "speaker.wave.2.fill")
                             .foregroundStyle(.purple)
                     }
                 }
+
+                // MARK: - Section 4: Notifications & Reminders
+                Section("Notifications") {
+                    Toggle(isOn: $enableDailyReminder) {
+                        Label("Daily Reminders", systemImage: "bell.badge.fill")
+                            .foregroundStyle(.purple)
+                    }
+
+                    if enableDailyReminder {
+                        DatePicker(selection: $reminderTime, displayedComponents: .hourAndMinute) {
+                            Label("Reminder Time", systemImage: "clock.fill")
+                                .foregroundStyle(.purple)
+                        }
+                    }
+                }
+
+                // MARK: - Section 5: Data Management & Backup
+                Section("Data & Privacy") {
+                    Button {
+                        showingExportAlert = true
+                    } label: {
+                        Label("Export Habit Data (JSON)", systemImage: "square.and.arrow.up.fill")
+                            .foregroundStyle(.primary)
+                    }
+
+                    Button(role: .destructive) {
+                        showingClearDataAlert = true
+                    } label: {
+                        Label("Clear Completion History", systemImage: "trash.fill")
+                            .foregroundStyle(.red)
+                    }
+                }
+
+                // MARK: - Section 6: Support & Feedback
+                Section("Support & Community") {
+                    Button {
+                        requestReview()
+                    } label: {
+                        Label("Rate NowHabits", systemImage: "star.fill")
+                            .foregroundStyle(.yellow)
+                    }
+
+                    Link(destination: URL(string: "https://nowhabits.app/privacy")!) {
+                        Label("Privacy Policy", systemImage: "hand.raised.fill")
+                            .foregroundStyle(.primary)
+                    }
+
+                    Link(destination: URL(string: "https://nowhabits.app/terms")!) {
+                        Label("Terms of Service", systemImage: "doc.text.fill")
+                            .foregroundStyle(.primary)
+                    }
+                }
+
+                // MARK: - Section 7: App Info Footer
+                Section {
+                    HStack {
+                        Spacer()
+                        VStack(spacing: 4) {
+                            Text("NowHabits v1.0.0")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text("Made with ❤️ for peak consistency")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                        Spacer()
+                    }
+                    .listRowBackground(Color.clear)
+                }
             }
             .navigationTitle("Settings")
-            .alert("Erase All Data?", isPresented: $showingDeleteAlert) {
-                Button("Erase Everything", role: .destructive) {
-                    deleteAllData()
-                }
-                Button("Cancel", role: .cancel) {}
+            .sheet(isPresented: $showingEditProfile) {
+                EditProfileSheet(userName: $userName, userEmail: $userEmail)
+            }
+            .alert("Export Data", isPresented: $showingExportAlert) {
+                Button("OK", role: .cancel) { }
             } message: {
-                Text("Are you sure you want to permanently delete all your habits and tracking history? This cannot be undone.")
+                Text("Your habits log has been prepared for backup.")
+            }
+            .alert("Clear Data", isPresented: $showingClearDataAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Delete", role: .destructive) {
+                    // Logic to clear user logs
+                }
+            } message: {
+                Text("Are you sure you want to reset your completion history? This action cannot be undone.")
             }
         }
     }
-    
-    // MARK: - Destructive Action
-    private func deleteAllData() {
-        do {
-            try modelContext.delete(model: Habit.self)
-            try modelContext.save()
-        } catch {
-            print("Failed to clear data: \(error.localizedDescription)")
-        }
+
+    // Helper: Generates user initials for profile image placeholder
+    private func getInitials(name: String) -> String {
+        let components = name.components(separatedBy: " ")
+        let initials = components.compactMap { $0.first }.prefix(2)
+        return String(initials).uppercased()
     }
 }
 
-#Preview {
-    SettingsView()
+// MARK: - Supporting Theme Enum
+enum AppTheme: String, CaseIterable, Identifiable {
+    case system = "System Default"
+    case light = "Light"
+    case dark = "Dark"
+
+    var id: String { rawValue }
+}
+
+// MARK: - Edit Profile Sheet Subview
+// MARK: - Edit Profile Sheet Subview
+private struct EditProfileSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Binding var userName: String
+    @Binding var userEmail: String
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Profile Details") {
+                    TextField("Full Name", text: $userName)
+                    TextField("Email Address", text: $userEmail)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never) // Updated here
+                        .autocorrectionDisabled()             // Recommended for email fields
+                }
+            }
+            .navigationTitle("Edit Profile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                    .font(.headline)
+                }
+            }
+        }
+    }
 }

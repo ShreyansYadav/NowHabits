@@ -41,6 +41,9 @@ final class Habit {
     var colorHex: String
     var completionHistory: [Date] // Complete timestamp log storage array
     
+    // NEW: Keyed by ISO Date String ("YYYY-MM-DD") -> Reflection Note
+    var reflections: [String: String]
+    
     init(
         habitName: String,
         habitStartedAt: Date,
@@ -55,7 +58,8 @@ final class Habit {
         progress: Double = 0.0,
         sfSymbolName: String = "",
         colorHex: String = "#34C759",
-        completionHistory: [Date] = []
+        completionHistory: [Date] = [],
+        reflections: [String: String] = [:]
     ) {
         self.habitName = habitName
         self.habitStartedAt = habitStartedAt
@@ -70,6 +74,7 @@ final class Habit {
         self.progress = progress
         self.colorHex = colorHex
         self.completionHistory = completionHistory
+        self.reflections = reflections
         
         if sfSymbolName.isEmpty {
             switch category {
@@ -84,6 +89,26 @@ final class Habit {
             self.sfSymbolName = sfSymbolName
         }
     }
+    
+    // MARK: - Reflection Journal Management
+    
+    /// Adds or updates a reflection entry for a specific date (defaults to today)
+    func addReflection(_ text: String, for date: Date = Date()) {
+        let key = Habit.dateFormatter.string(from: date)
+        self.reflections[key] = text
+    }
+    
+    /// Retrieves a reflection entry for a specific date
+    func reflection(for date: Date = Date()) -> String? {
+        let key = Habit.dateFormatter.string(from: date)
+        return reflections[key]
+    }
+    
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
     
     // MARK: - Dynamic Streak & Automation Engine
     
