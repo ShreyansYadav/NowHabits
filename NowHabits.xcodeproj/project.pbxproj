@@ -6,11 +6,47 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A36BAFB7301DEBA70051477B /* NowHabitsWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A36BAFB5301DEBA70051477B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A310C41D2FFCF1800006C6AD /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A36BAFAC301DEBA50051477B;
+			remoteInfo = "NowHabitsWatch Watch App";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A36BAFB8301DEBA70051477B /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				A36BAFB7301DEBA70051477B /* NowHabitsWatch Watch App.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		A310C4252FFCF1800006C6AD /* NowHabits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NowHabits.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NowHabitsWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A36BAFBD301DEC340051477B /* Exceptions for "NowHabits" folder in "NowHabitsWatch Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Models/Habit.swift,
+			);
+			target = A36BAFAC301DEBA50051477B /* NowHabitsWatch Watch App */;
+		};
 		A3BD83462FFF7FE80054904C /* Exceptions for "NowHabits" folder in "NowHabits" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -38,14 +74,27 @@
 			exceptions = (
 				A3BD83462FFF7FE80054904C /* Exceptions for "NowHabits" folder in "NowHabits" target */,
 				A3BD83472FFF7FE80054904C /* Exceptions for "NowHabits" folder in "Copy Bundle Resources" phase from "NowHabits" target */,
+				A36BAFBD301DEC340051477B /* Exceptions for "NowHabits" folder in "NowHabitsWatch Watch App" target */,
 			);
 			path = NowHabits;
+			sourceTree = "<group>";
+		};
+		A36BAFAE301DEBA50051477B /* NowHabitsWatch Watch App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "NowHabitsWatch Watch App";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A310C4222FFCF1800006C6AD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A36BAFAA301DEBA50051477B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -59,6 +108,7 @@
 			isa = PBXGroup;
 			children = (
 				A310C4272FFCF1800006C6AD /* NowHabits */,
+				A36BAFAE301DEBA50051477B /* NowHabitsWatch Watch App */,
 				A310C4262FFCF1800006C6AD /* Products */,
 			);
 			sourceTree = "<group>";
@@ -67,6 +117,7 @@
 			isa = PBXGroup;
 			children = (
 				A310C4252FFCF1800006C6AD /* NowHabits.app */,
+				A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,10 +132,12 @@
 				A310C4212FFCF1800006C6AD /* Sources */,
 				A310C4222FFCF1800006C6AD /* Frameworks */,
 				A310C4232FFCF1800006C6AD /* Resources */,
+				A36BAFB8301DEBA70051477B /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A36BAFB6301DEBA70051477B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A310C4272FFCF1800006C6AD /* NowHabits */,
@@ -96,6 +149,28 @@
 			productReference = A310C4252FFCF1800006C6AD /* NowHabits.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A36BAFAC301DEBA50051477B /* NowHabitsWatch Watch App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A36BAFBB301DEBA70051477B /* Build configuration list for PBXNativeTarget "NowHabitsWatch Watch App" */;
+			buildPhases = (
+				A36BAFA9301DEBA50051477B /* Sources */,
+				A36BAFAA301DEBA50051477B /* Frameworks */,
+				A36BAFAB301DEBA50051477B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A36BAFAE301DEBA50051477B /* NowHabitsWatch Watch App */,
+			);
+			name = "NowHabitsWatch Watch App";
+			packageProductDependencies = (
+			);
+			productName = "NowHabitsWatch Watch App";
+			productReference = A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */;
+			productType = "com.apple.product-type.application";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -104,9 +179,12 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2660;
-				LastUpgradeCheck = 2660;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					A310C4242FFCF1800006C6AD = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					A36BAFAC301DEBA50051477B = {
 						CreatedOnToolsVersion = 26.6;
 					};
 				};
@@ -126,12 +204,20 @@
 			projectRoot = "";
 			targets = (
 				A310C4242FFCF1800006C6AD /* NowHabits */,
+				A36BAFAC301DEBA50051477B /* NowHabitsWatch Watch App */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A310C4232FFCF1800006C6AD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A36BAFAB301DEBA50051477B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -148,7 +234,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A36BAFA9301DEBA50051477B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A36BAFB6301DEBA70051477B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A36BAFAC301DEBA50051477B /* NowHabitsWatch Watch App */;
+			targetProxy = A36BAFB5301DEBA70051477B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A310C42E2FFCF1800006C6AD /* Debug */ = {
@@ -210,6 +311,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -267,6 +369,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -344,6 +447,72 @@
 			};
 			name = Release;
 		};
+		A36BAFB9301DEBA70051477B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = NowHabitsWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyans.NowHabits;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.5;
+			};
+			name = Debug;
+		};
+		A36BAFBA301DEBA70051477B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = NowHabitsWatch;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyans.NowHabits;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.5;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -361,6 +530,15 @@
 			buildConfigurations = (
 				A310C4312FFCF1800006C6AD /* Debug */,
 				A310C4322FFCF1800006C6AD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A36BAFBB301DEBA70051477B /* Build configuration list for PBXNativeTarget "NowHabitsWatch Watch App" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A36BAFB9301DEBA70051477B /* Debug */,
+				A36BAFBA301DEBA70051477B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

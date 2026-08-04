@@ -1,17 +1,16 @@
-//
 //  NowHabitsWatchApp.swift
-//  NowHabitsWatch Watch App
-//
-//  Created by Shreyans Yadav on 01/08/2026.
-//
+//  NowHabitsWatch
 
 import SwiftUI
+import SwiftData
 
 @main
-struct NowHabitsWatch_Watch_AppApp: App {
+struct NowHabitsWatchApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
+        // Attach SwiftData Habit model to watchOS root
+        .modelContainer(for: Habit.self)
     }
 }
