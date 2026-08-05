@@ -8,11 +8,11 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             Tab("My Habits", systemImage: "sparkles.rectangle.stack") {
-                HabitsView(petVM: petVM, subscriptionVM: subscriptionVM, isPaywallPresented: $isPaywallPresented)
+                HabitsView()
             }
 
             Tab("Leaderboard", systemImage: "trophy.fill") {
-                LeaderboardView(subscriptionVM: subscriptionVM)
+                LeaderboardView()
             }
 
             Tab("Analytics", systemImage: "graph.2d") {
@@ -24,7 +24,7 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $isPaywallPresented) {
-            PaywallView(subscriptionVM: subscriptionVM, isPaywallPresented: $isPaywallPresented)
+            PaywallView()
         }
     }
 }

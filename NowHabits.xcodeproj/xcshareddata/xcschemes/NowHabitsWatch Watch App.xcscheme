@@ -30,6 +30,7 @@
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A310C4242FFCF1800006C6AD"
                BuildableName = "NowHabits.app"
+               BlueprintName = "NowHabits"
                ReferencedContainer = "container:NowHabits.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>

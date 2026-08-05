@@ -1,312 +1,210 @@
-//
 //  LeaderboardView.swift
 //  NowHabits
-//
-//  Created by Shreyans Yadav on 31/07/2026.
-//
 
 import SwiftUI
+import SwiftData
+import GameKit
 
 struct LeaderboardView: View {
-    @ObservedObject var subscriptionVM: SubscriptionViewModel
-    @StateObject private var viewModel = GlobalLeaderboardViewModel()
-    @State private var levelManager = UserLevelManager()
+    @Query(sort: \Habit.completedDays, order: .reverse) private var habits: [Habit]
+    @State private var leaderboardManager = DynamicLeaderboardManager.shared
 
-    // Filter participants based on selected league tier chip
-    private var filteredParticipants: [LeaderboardParticipant] {
-        viewModel.participants.filter { $0.league == viewModel.selectedLeague }
-    }
+    private var totalStreakDays: Int { habits.reduce(0) { $0 + $1.completedDays } }
+    private var totalXP: Int { totalStreakDays * 25 }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                Color(.systemGroupedBackground)
-                    .ignoresSafeArea()
+                // Background Light Gradient
+                LinearGradient(
+                    colors: [Color(.systemGroupedBackground), Color.purple.opacity(0.05)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
 
-                VStack(spacing: 12) {
-                    // MARK: - Level Progress Banner
-                    VStack(spacing: 10) {
-                        HStack {
-                            HStack(spacing: 6) {
-                                Image(systemName: viewModel.currentUser.leagueIcon)
-                                    .foregroundStyle(viewModel.currentUser.leagueThemeColor)
-                                Text(viewModel.currentUser.league.rawValue)
-                                    .font(.subheadline.weight(.bold))
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 20) {
+                        
+                        // MARK: - User XP Header Banner
+                        VStack(spacing: 12) {
+                            HStack {
+                                Text("GLOBAL STANDINGS")
+                                    .font(.system(size: 11, weight: .black, design: .rounded))
+                                    .foregroundStyle(.purple)
+                                Spacer()
+                                Text("\(totalXP) XP")
+                                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                                    .foregroundStyle(.primary)
                             }
 
-                            Spacer()
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Compete Daily")
+                                        .font(.system(size: 20, weight: .black, design: .rounded))
+                                    Text("Gain XP every day by completing your habits!")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button {
+                                    GameCenterManager.shared.showGameCenterDashboard()
+                                } label: {
+                                    HStack(spacing: 4) {
+                                        Image(systemName: "gamecontroller.fill")
+                                        Text("Game Center")
+                                    }
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(Color.purple.gradient, in: Capsule())
+                                    .foregroundStyle(.white)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+                        .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 3)
 
-                            Text("Level \(levelManager.currentLevel)")
-                                .font(.headline.weight(.black))
-                                .foregroundStyle(.purple)
+                        // MARK: - Top 3 Podium Cards
+                        if leaderboardManager.leaderboardEntries.count >= 3 {
+                            HStack(alignment: .bottom, spacing: 10) {
+                                DynamicPodiumCard(rank: 2, entry: leaderboardManager.leaderboardEntries[1], height: 110)
+                                DynamicPodiumCard(rank: 1, entry: leaderboardManager.leaderboardEntries[0], height: 135)
+                                DynamicPodiumCard(rank: 3, entry: leaderboardManager.leaderboardEntries[2], height: 95)
+                            }
                         }
 
-                        ProgressView(value: levelManager.levelProgress)
-                            .tint(.purple)
-                            .scaleEffect(x: 1, y: 2, anchor: .center)
-                            .clipShape(Capsule())
-
-                        HStack {
-                            Text("\(levelManager.totalXP) XP Total")
-                                .font(.caption)
+                        // MARK: - Full Leaderboard List (Players + NPCs)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("ALL PLAYERS & COMPETITORS")
+                                .font(.system(size: 11, weight: .black, design: .rounded))
                                 .foregroundStyle(.secondary)
-                            Spacer()
-                            Text("\(levelManager.xpForNextLevel - (levelManager.totalXP % 100)) XP to Level Up")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.purple)
+                                .padding(.horizontal, 4)
+
+                            if leaderboardManager.isLoading {
+                                ProgressView()
+                                    .frame(maxWidth: .infinity, minHeight: 100)
+                            } else {
+                                LazyVStack(spacing: 8) {
+                                    ForEach(Array(leaderboardManager.leaderboardEntries.enumerated()), id: \.element.id) { index, entry in
+                                        LeaderboardRowView(rank: index + 1, entry: entry)
+                                    }
+                                }
+                            }
                         }
                     }
                     .padding()
-                    .background(Color(.secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                    .padding(.horizontal)
-                    .padding(.top, 8)
-
-                    // MARK: - League Selector Chips
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(LeagueTier.allCases) { tier in
-                                Button {
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                                        viewModel.selectedLeague = tier
-                                    }
-                                } label: {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: tier.icon)
-                                        Text(tier.rawValue)
-                                            .font(.caption.weight(.bold))
-                                    }
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .background(viewModel.selectedLeague == tier ? tier.themeColor : Color(.secondarySystemGroupedBackground))
-                                    .foregroundStyle(viewModel.selectedLeague == tier ? .white : .primary)
-                                    .clipShape(Capsule())
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
-                    }
-
-                    // MARK: - Rankings Scroll Area (Podium + List)
-                    ScrollView {
-                        VStack(spacing: 16) {
-                            // Display Podium if the selected league has at least 3 participants
-                            if filteredParticipants.count >= 3 {
-                                PodiumHeaderView(participants: Array(filteredParticipants.prefix(3)))
-                                    .padding(.horizontal)
-                                    .padding(.top, 8)
-                            }
-
-                            // Remaining Ranks List (Rank 4+)
-                            LazyVStack(spacing: 8) {
-                                let remainder = filteredParticipants.count > 3 ? Array(filteredParticipants.dropFirst(3)) : filteredParticipants
-                                let startIndex = filteredParticipants.count >= 3 ? 4 : 1
-
-                                ForEach(Array(remainder.enumerated()), id: \.element.id) { index, participant in
-                                    let rank = startIndex + index
-
-                                    HStack(spacing: 14) {
-                                        Text("\(rank)")
-                                            .font(.headline.weight(.black))
-                                            .foregroundStyle(.secondary)
-                                            .frame(width: 24)
-
-                                        Image(systemName: participant.avatarSystemImage)
-                                            .foregroundStyle(participant.league.themeColor)
-                                            .font(.title3)
-
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            HStack(spacing: 6) {
-                                                Text(participant.name)
-                                                    .font(.subheadline.weight(.bold))
-
-                                                if participant.isBot {
-                                                    Text("BOT")
-                                                        .font(.system(size: 8, weight: .bold))
-                                                        .padding(.horizontal, 4)
-                                                        .padding(.vertical, 2)
-                                                        .background(Color.secondary.opacity(0.2))
-                                                        .clipShape(Capsule())
-                                                }
-
-                                                if case .user = participant {
-                                                    Text("YOU")
-                                                        .font(.system(size: 8, weight: .bold))
-                                                        .padding(.horizontal, 6)
-                                                        .padding(.vertical, 2)
-                                                        .background(Color.purple.opacity(0.2))
-                                                        .clipShape(Capsule())
-                                                        .foregroundStyle(.purple)
-                                                }
-                                            }
-
-                                            Text(participant.league.rawValue)
-                                                .font(.caption2)
-                                                .foregroundStyle(.secondary)
-                                        }
-
-                                        Spacer()
-
-                                        Text("\(participant.xp) XP")
-                                            .font(.subheadline.weight(.black))
-                                            .foregroundStyle(.purple)
-                                    }
-                                    .padding()
-                                    .background({ () -> Color in
-                                        switch participant {
-                                        case .user: return Color.purple.opacity(0.1)
-                                        case .bot: return Color(.secondarySystemGroupedBackground)
-                                        }
-                                    }())
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke({ () -> Color in
-                                                switch participant {
-                                                case .user: return Color.purple
-                                                case .bot: return Color.clear
-                                                }
-                                            }(), lineWidth: 1.5)
-                                    )
-                                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                                }
-                            }
-                            .padding(.horizontal)
-                        }
-                        .blur(radius: subscriptionVM.isPremium ? 0 : 4)
-                        .padding(.bottom, 100)
-                    }
-                }
-
-                // MARK: - Paywall Lock Overlay
-                if !subscriptionVM.isPremium {
-                    VStack {
-                        Spacer()
-                        VStack(spacing: 12) {
-                            HStack {
-                                Image(systemName: "lock.fill")
-                                    .foregroundStyle(.purple)
-                                Text("LOCKED Global Arena")
-                                    .font(.headline.weight(.bold))
-                            }
-
-                            Text("Climb ranks, unlock new leagues, and challenge global habit tracking bots.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .multilineTextAlignment(.center)
-
-                            Button {
-                                subscriptionVM.isShowingPaywall = true
-                            } label: {
-                                Text("Unlock Ranks & Leagues")
-                                    .font(.subheadline.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 12)
-                                    .background(LinearGradient(colors: [.purple, .orange], startPoint: .leading, endPoint: .trailing))
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                            }
-                        }
-                        .padding()
-                        .background(.ultraThinMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                        .padding(.horizontal)
-                        .padding(.bottom, 16)
-                    }
                 }
             }
-            .navigationTitle("Global Ranks")
-            .onAppear {
-                viewModel.updateUserXP(levelManager.totalXP)
+            .navigationTitle("Leaderboard")
+            .navigationBarTitleDisplayMode(.inline)
+            .task {
+                await GameCenterManager.shared.authenticateUser()
+                await GameCenterManager.shared.submitScore(totalXP)
+                await leaderboardManager.loadLeaderboard(userXP: totalXP)
             }
         }
     }
 }
 
-// MARK: - Podium Subview Component
-private struct PodiumHeaderView: View {
-    let participants: [LeaderboardParticipant]
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            // Rank 2 (Left)
-            PodiumStep(participant: participants[1], rank: 2, height: 75)
-            // Rank 1 (Center)
-            PodiumStep(participant: participants[0], rank: 1, height: 105, isWinner: true)
-            // Rank 3 (Right)
-            PodiumStep(participant: participants[2], rank: 3, height: 60)
-        }
-    }
-}
-
-private struct PodiumStep: View {
-    let participant: LeaderboardParticipant
+// MARK: - Dynamic Podium Card
+struct DynamicPodiumCard: View {
     let rank: Int
+    let entry: LeaderboardEntry
     let height: CGFloat
-    var isWinner: Bool = false
+
+    private var rankColor: Color {
+        switch rank {
+        case 1: return .yellow
+        case 2: return Color(white: 0.6)
+        default: return .orange
+        }
+    }
 
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
                 Circle()
-                    .fill(participant.league.themeColor.opacity(0.2))
-                    .frame(width: 44, height: 44)
+                    .fill(rankColor.opacity(0.2))
+                    .frame(width: 34, height: 34)
 
-                Image(systemName: participant.avatarSystemImage)
-                    .foregroundStyle(participant.league.themeColor)
+                Text("#\(rank)")
+                    .font(.system(size: 13, weight: .black, design: .rounded))
+                    .foregroundStyle(rankColor)
+            }
 
-                if isWinner {
-                    Image(systemName: "crown.fill")
-                        .font(.caption)
-                        .foregroundStyle(.yellow)
-                        .offset(y: -26)
+            Text(entry.name)
+                .font(.system(size: 12, weight: .bold))
+                .lineLimit(1)
+
+            Text("\(entry.xp) XP")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .padding(.vertical, 8)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        .shadow(color: Color.black.opacity(0.03), radius: 6, x: 0, y: 2)
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(rankColor.opacity(0.3), lineWidth: 1)
+        )
+    }
+}
+
+// MARK: - Leaderboard Row View
+struct LeaderboardRowView: View {
+    let rank: Int
+    let entry: LeaderboardEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("\(rank)")
+                .font(.system(size: 14, weight: .black, design: .rounded))
+                .foregroundStyle(.secondary)
+                .frame(width: 24)
+
+            Image(systemName: entry.avatarIcon)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(entry.isNPC ? .purple : .blue)
+                .frame(width: 32, height: 32)
+                .background((entry.isNPC ? Color.purple : Color.blue).opacity(0.12), in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(entry.name)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color.primary)
+
+                    if entry.isNPC {
+                        Text("BOT")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 2)
+                            .background(Color.primary.opacity(0.06), in: Capsule())
+                    }
                 }
             }
 
-            Text(participant.name)
-                .font(.caption2.weight(.bold))
-                .lineLimit(1)
+            Spacer()
 
-            Text("\(participant.xp) XP")
-                .font(.system(size: 11, weight: .black))
+            Text("\(entry.xp) XP")
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Color.purple.opacity(0.08), in: Capsule())
                 .foregroundStyle(.purple)
-
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemGroupedBackground))
-                .overlay(
-                    Text("#\(rank)")
-                        .font(.headline.weight(.black))
-                        .foregroundStyle(.secondary.opacity(0.5))
-                )
-                .frame(height: height)
         }
-        .frame(maxWidth: .infinity)
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .shadow(color: Color.black.opacity(0.02), radius: 4, x: 0, y: 2)
     }
 }
 
-// MARK: - Helper Extensions
-private extension LeagueTier {
-    var icon: String {
-        switch self {
-        case .bronze, .silver, .gold: return "shield.fill"
-        case .platinum: return "sparkles"
-        case .diamond: return "rhombus.fill"
-        case .legend: return "flame.circle.fill"
-        }
-    }
-
-    var themeColor: Color {
-        switch self {
-        case .bronze: return .brown
-        case .silver: return .gray
-        case .gold: return .yellow
-        case .platinum: return .cyan
-        case .diamond: return .blue
-        case .legend: return .purple
-        }
-    }
-}
-
-private extension User {
-    var leagueIcon: String { league.icon }
-    var leagueThemeColor: Color { league.themeColor }
+#Preview {
+    LeaderboardView()
+        .modelContainer(for: Habit.self, inMemory: true)
 }

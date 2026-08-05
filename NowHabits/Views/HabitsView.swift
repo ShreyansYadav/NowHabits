@@ -6,14 +6,16 @@
 
 import SwiftUI
 import SwiftData
+import StoreKit
 
 struct HabitsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Habit.habitStartedAt, order: .reverse) private var habits: [Habit]
-    @ObservedObject var petVM: PetViewModel
-    @ObservedObject var subscriptionVM: SubscriptionViewModel
-    @Binding var isPaywallPresented: Bool
+    
+    // StoreKit 2 State Manager
+    @State private var storeManager = StoreKitManager.shared
+    @State private var showingPaywallSheet = false
     @State private var showingAddHabitSheet = false
 
     // MARK: - Arc Celebration Popup States
@@ -28,9 +30,13 @@ struct HabitsView: View {
                 ScrollView {
                     VStack(spacing: 20) {
                         // Header Dashboard
-                        DashboardHeaderView(totalCount: habits.count, completedCount: habits.filter(\.isCompletedToday).count) {
-                            if habits.count >= 5 && !subscriptionVM.isPremium {
-                                isPaywallPresented = true
+                        DashboardHeaderView(
+                            totalCount: habits.count,
+                            completedCount: habits.filter(\.isCompletedToday).count
+                        ) {
+                            // 🔒 Habit Limit Check (Max 5 Habits for Free Users)
+                            if habits.count >= 5 && !storeManager.isPremium {
+                                showingPaywallSheet = true
                             } else {
                                 showingAddHabitSheet = true
                             }
@@ -86,6 +92,9 @@ struct HabitsView: View {
             .sheet(isPresented: $showingAddHabitSheet) {
                 AddEditHabitView()
             }
+            .sheet(isPresented: $showingPaywallSheet) {
+                PaywallView()
+            }
 
             // MARK: - Full Screen Animated Celebration Popup
             if showArcPopup {
@@ -94,7 +103,7 @@ struct HabitsView: View {
                     habitName: activeHabitName,
                     streakCount: activeCount
                 )
-                .zIndex(100) // Keeps popup floating over navigation bars & scroll content
+                .zIndex(100)
             }
         }
     }
@@ -117,11 +126,9 @@ struct HabitsView: View {
                 habit.completedDays += 1
                 habit.completionHistory.append(Date())
                 
-                // Set name & count from the completed Habit model
                 activeHabitName = habit.habitName
                 activeCount = habit.completedDays
                 
-                // Trigger the animated celebration popup
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                     showArcPopup = true
                 }
@@ -140,7 +147,7 @@ struct HabitsView: View {
     }
 }
 
-// MARK: - Dashboard Header
+// MARK: - Dashboard Header View
 struct DashboardHeaderView: View {
     let totalCount: Int
     let completedCount: Int
@@ -187,14 +194,13 @@ struct DashboardHeaderView: View {
     }
 }
 
-// MARK: - Interactive Habit Card with Minimal Black Scribble
+// MARK: - Interactive Habit Card
 struct InteractiveHabitCard: View {
     @Bindable var habit: Habit
     let onToggle: () -> Void
     
     var body: some View {
         HStack(spacing: 12) {
-            // Checkmark Toggle Circle
             Button(action: onToggle) {
                 ZStack {
                     Circle()
@@ -211,7 +217,6 @@ struct InteractiveHabitCard: View {
             }
             .buttonStyle(.plain)
             
-            // Title with Minimalist Black Scribble Overlay
             VStack(alignment: .leading, spacing: 4) {
                 ZStack(alignment: .leading) {
                     Text(habit.habitName)
@@ -241,11 +246,9 @@ struct InteractiveHabitCard: View {
             
             Spacer()
             
-            // Contribution Grid Matrix
             ContributionGridMatrix(completionHistory: habit.completionHistory, tintColor: habit.tintColor)
                 .frame(width: 76, height: 50)
             
-            // Category Icon Badge
             Image(systemName: habit.sfSymbolName)
                 .font(.title3)
                 .foregroundStyle(habit.isCompletedToday ? .secondary : habit.tintColor)
@@ -302,21 +305,7 @@ struct ContributionGridMatrix: View {
     }
 }
 
-// MARK: - Custom Pet Art View (With Arguments Matching App View Models)
-struct CustomPetArtView: View {
-    @ObservedObject var petVM: PetViewModel
-    @ObservedObject var subscriptionVM: SubscriptionViewModel
-    @Binding var isPaywallPresented: Bool
-    var size: CGFloat = 72
-    
-    var body: some View {
-        HamsterMascotView(isCelebrating: petVM.isCelebrating, mood: petVM.pet.state.displayName)
-            .scaleEffect(size / 150.0)
-            .frame(width: size, height: size)
-    }
-}
-
 #Preview {
-    HabitsView(petVM: PetViewModel(), subscriptionVM: SubscriptionViewModel(), isPaywallPresented: .constant(false))
+    HabitsView()
         .modelContainer(for: Habit.self, inMemory: true)
 }
