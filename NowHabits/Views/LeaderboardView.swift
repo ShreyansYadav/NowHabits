@@ -7,6 +7,8 @@ import GameKit
 
 struct LeaderboardView: View {
     @Query(sort: \Habit.completedDays, order: .reverse) private var habits: [Habit]
+    
+    // Use a shared instance manager rather than storing large arrays or heavy data in state
     @State private var leaderboardManager = DynamicLeaderboardManager.shared
 
     private var totalStreakDays: Int { habits.reduce(0) { $0 + $1.completedDays } }
@@ -67,6 +69,7 @@ struct LeaderboardView: View {
                         .shadow(color: Color.black.opacity(0.03), radius: 8, x: 0, y: 3)
 
                         // MARK: - Top 3 Podium Cards
+                        // Performance note: Only rendering top 3 leaderboard entries keeps UI lightweight
                         if leaderboardManager.leaderboardEntries.count >= 3 {
                             HStack(alignment: .bottom, spacing: 10) {
                                 DynamicPodiumCard(rank: 2, entry: leaderboardManager.leaderboardEntries[1], height: 110)
@@ -86,9 +89,12 @@ struct LeaderboardView: View {
                                 ProgressView()
                                     .frame(maxWidth: .infinity, minHeight: 100)
                             } else {
+                                // LazyVStack used for better memory management with potential large data sets
+                                // Note: Keep leaderboard entries minimal or paginate if list grows large for smooth scrolling
                                 LazyVStack(spacing: 8) {
-                                    ForEach(Array(leaderboardManager.leaderboardEntries.enumerated()), id: \.element.id) { index, entry in
-                                        LeaderboardRowView(rank: index + 1, entry: entry)
+                                    ForEach(leaderboardManager.leaderboardEntries.indices, id: \.self) { i in
+                                        let entry = leaderboardManager.leaderboardEntries[i]
+                                        LeaderboardRowView(rank: i + 1, entry: entry)
                                     }
                                 }
                             }
@@ -99,12 +105,27 @@ struct LeaderboardView: View {
             }
             .navigationTitle("Leaderboard")
             .navigationBarTitleDisplayMode(.inline)
-            .task {
-                await GameCenterManager.shared.authenticateUser()
-                await GameCenterManager.shared.submitScore(totalXP)
-                await leaderboardManager.loadLeaderboard(userXP: totalXP)
+
+            // Performance: Load leaderboard data on appear asynchronously to avoid blocking UI thread
+            .task(id: totalXP) {
+                await loadLeaderboardData()
+            }
+            // Additional .onAppear to perform any heavy setup if needed off main thread
+            .onAppear {
+                // Placeholder for any additional setup off main thread if required in future
+            }
+            // Clear cached leaderboard entries on disappear to free memory if applicable
+            .onDisappear {
+                leaderboardManager.clearCachedEntries()
             }
         }
+    }
+
+    // MARK: - Helper Async Function for loading leaderboard data
+    private func loadLeaderboardData() async {
+        await GameCenterManager.shared.authenticateUser()
+        await GameCenterManager.shared.submitScore(totalXP)
+        await leaderboardManager.loadLeaderboard(userXP: totalXP)
     }
 }
 
@@ -204,7 +225,15 @@ struct LeaderboardRowView: View {
     }
 }
 
+extension DynamicLeaderboardManager {
+    /// Clear cached entries to free memory when leaderboard view disappears
+    func clearCachedEntries() {
+        if !leaderboardEntries.isEmpty { leaderboardEntries.removeAll(keepingCapacity: true) }
+    }
+}
+
 #Preview {
     LeaderboardView()
         .modelContainer(for: Habit.self, inMemory: true)
 }
+

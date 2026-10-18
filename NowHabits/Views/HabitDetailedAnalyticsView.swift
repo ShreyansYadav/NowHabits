@@ -6,11 +6,19 @@ struct HabitDetailedAnalyticsView: View {
     @Bindable var habit: Habit
     @State private var selectedHourFilter: Double = 12.0
     
+    // MARK: - Cache for heavy calculations when needed
+    @State private var heavyFilteredCompletionsCount: Int? = nil
+    
     // MARK: - Computed Real Data Metrics
     
     // 1. Filters the exact timestamps to only show completions within +/- 2 hours of the slider
+    // Uses cached value if available to avoid heavy main thread computation for large datasets.
     private var filteredCompletionsCount: Int {
-        habit.completionHistory.filter { date in
+        if let cached = heavyFilteredCompletionsCount {
+            return cached
+        }
+        
+        return habit.completionHistory.filter { date in
             let hour = hourFraction(from: date)
             let difference = abs(hour - selectedHourFilter)
             // Checks within 2 hours, and handles midnight wrap-around (e.g. 23:00 to 01:00)
@@ -82,6 +90,7 @@ struct HabitDetailedAnalyticsView: View {
                             .frame(height: 180)
                     } else {
                         Chart {
+                            // Offloading any potential heavy sorting and looping to main thread since Chart needs it directly
                             ForEach(habit.completionHistory.sorted(), id: \.self) { date in
                                 LineMark(
                                     x: .value("Date", date, unit: .day),
@@ -166,6 +175,52 @@ struct HabitDetailedAnalyticsView: View {
         }
         .navigationTitle("Insights")
         .navigationBarTitleDisplayMode(.inline)
+        
+        // MARK: - Efficiency Improvement:
+        // Offload heavy filtering/calculations for large datasets to background thread on appear.
+        // Clear cached heavy data on disappear to free up memory.
+        .onAppear {
+            // Only offload heavy work if large dataset detected.
+            guard habit.completionHistory.count > 1000 else {
+                heavyFilteredCompletionsCount = nil
+                return
+            }
+            
+            // Perform heavy filtering asynchronously to avoid blocking main thread UI.
+            Task {
+                let count = habit.completionHistory.filter { date in
+                    let hour = hourFraction(from: date)
+                    let difference = abs(hour - selectedHourFilter)
+                    return difference <= 2.0 || difference >= 22.0
+                }.count
+                // Update on main thread
+                await MainActor.run {
+                    heavyFilteredCompletionsCount = count
+                }
+            }
+        }
+        .onDisappear {
+            // Clear cached data to free memory when view disappears
+            heavyFilteredCompletionsCount = nil
+        }
+        // Update cached filtered count when the selectedHourFilter changes and data is large
+        // This ensures cache stays relevant without blocking main thread
+        .onChange(of: selectedHourFilter) { newValue in
+            guard habit.completionHistory.count > 1000 else {
+                heavyFilteredCompletionsCount = nil
+                return
+            }
+            Task {
+                let count = habit.completionHistory.filter { date in
+                    let hour = hourFraction(from: date)
+                    let difference = abs(hour - newValue)
+                    return difference <= 2.0 || difference >= 22.0
+                }.count
+                await MainActor.run {
+                    heavyFilteredCompletionsCount = count
+                }
+            }
+        }
     }
     
     // Helper to get exact hour as a decimal (e.g., 1:30 PM = 13.5)

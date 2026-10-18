@@ -1,10 +1,3 @@
-//
-//  StoreKitManager.swift
-//  NowHabits
-//
-//  Created by Shreyans Yadav on 05/08/26.
-//
-
 //  StoreKitManager.swift
 //  NowHabits
 
@@ -16,22 +9,22 @@ import Observation
 final class StoreKitManager {
     static let shared = StoreKitManager()
 
-    // Replace with your Product IDs configured in App Store Connect / StoreKit Configuration file
-    let productIDs = [
-        "com.nowhabits.premium.monthly",
-        "com.nowhabits.premium.yearly",
-        "com.nowhabits.streakfreeze",
-        "com.nowhabits.tip.small"
-    ]
+    static let basicProductID = "com.shreyansyadav.nowhabits.app.basic.monthly"
+    static let goldProductID = "com.shreyansyadav.nowhabits.app.gold.monthly"
+    static let plusProductID = "com.shreyansyadav.nowhabits.app.plus.monthly"
 
-    var products: [Product] = []
-    var isPremium: Bool = false
-    var streakFreezeCount: Int = 0
+    private(set) var products: [Product] = []
+    private(set) var purchasedProductIDs: Set<String> = []
+    private var updateListenerTask: Task<Void, Error>?
 
-    private var transactionListener: Task<Void, Error>?
+    var isPremium: Bool { !purchasedProductIDs.isEmpty }
+
+    var currentTier: SubscriptionTier? {
+        SubscriptionTier.allCases.first { purchasedProductIDs.contains($0.productID) }
+    }
 
     private init() {
-        transactionListener = listenForTransactions()
+        updateListenerTask = listenForTransactions()
         Task {
             await fetchProducts()
             await updateSubscriptionStatus()
@@ -39,81 +32,84 @@ final class StoreKitManager {
     }
 
     deinit {
-        transactionListener?.cancel()
+        updateListenerTask?.cancel()
     }
 
-    /// Fetch products from App Store
-    @MainActor
     func fetchProducts() async {
         do {
-            products = try await Product.products(for: productIDs)
+            products = try await Product.products(for: [
+                Self.basicProductID, Self.goldProductID, Self.plusProductID
+            ])
         } catch {
-            print("Failed to load products: \(error.localizedDescription)")
+            print("Failed to fetch products: \(error.localizedDescription)")
         }
     }
 
-    /// Purchase a product
-    @MainActor
+    @discardableResult
     func purchase(_ product: Product) async throws -> Bool {
         let result = try await product.purchase()
 
         switch result {
         case .success(let verification):
             let transaction = try checkVerified(verification)
-            
-            // Handle consumable/non-consumable logic
-            if transaction.productID == "com.nowhabits.streakfreeze" {
-                streakFreezeCount += 1
-            }
-            
             await transaction.finish()
             await updateSubscriptionStatus()
             return true
-
         case .userCancelled, .pending:
             return false
-
         @unknown default:
             return false
         }
     }
 
-    /// Check verified transaction state
-    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
-        switch result {
-        case .unverified(_, let error):
-            throw error
-        case .verified(let safe):
-            return safe
-        }
-    }
-
-    /// Monitor active subscriptions
-    @MainActor
     func updateSubscriptionStatus() async {
-        var active = false
+        var activeIDs: Set<String> = []
         for await result in Transaction.currentEntitlements {
-            if case .verified(let transaction) = result {
-                if transaction.revocationDate == nil {
-                    if transaction.productID.contains("premium") {
-                        active = true
-                    }
-                }
+            if let transaction = try? checkVerified(result), transaction.revocationDate == nil {
+                activeIDs.insert(transaction.productID)
             }
         }
-        self.isPremium = active
+        purchasedProductIDs = activeIDs
     }
 
-    /// Listen for background App Store transactions
+    func restorePurchases() async {
+        try? await AppStore.sync()
+        await updateSubscriptionStatus()
+    }
+
+    /// Effective habit limit: trial users and active subscribers get NowHabits+ level;
+    /// a lapsed/no subscription falls back to Basic limits.
+    func effectiveMaxHabits(isTrialActive: Bool) -> Int {
+        if isTrialActive { return SubscriptionTier.plus.maxHabits }
+        return currentTier?.maxHabits ?? SubscriptionTier.basic.maxHabits
+    }
+
+    func effectiveXPMultiplier(isTrialActive: Bool) -> Double {
+        if isTrialActive { return SubscriptionTier.plus.xpMultiplier }
+        return currentTier?.xpMultiplier ?? SubscriptionTier.basic.xpMultiplier
+    }
+
     private func listenForTransactions() -> Task<Void, Error> {
         Task.detached {
             for await result in Transaction.updates {
-                if case .verified(let transaction) = result {
+                if let transaction = try? self.checkVerified(result) {
                     await transaction.finish()
                     await self.updateSubscriptionStatus()
                 }
             }
         }
     }
+
+    private func checkVerified<T>(_ result: VerificationResult<T>) throws -> T {
+        switch result {
+        case .unverified:
+            throw StoreError.failedVerification
+        case .verified(let safe):
+            return safe
+        }
+    }
 }
 
+enum StoreError: Error {
+    case failedVerification
+}

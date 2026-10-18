@@ -1,8 +1,9 @@
+//  MainTabView.swift
+//  NowHabits
+
 import SwiftUI
 
 struct MainTabView: View {
-    @ObservedObject var petVM: PetViewModel
-    @ObservedObject var subscriptionVM: SubscriptionViewModel
     @State private var isPaywallPresented = false
 
     var body: some View {
@@ -20,11 +21,15 @@ struct MainTabView: View {
             }
 
             Tab("Settings", systemImage: "gear") {
-                SettingsView(subscriptionVM: subscriptionVM)
+                SettingsView()
             }
         }
         .sheet(isPresented: $isPaywallPresented) {
             PaywallView()
         }
     }
+}
+
+#Preview {
+    MainTabView()
 }

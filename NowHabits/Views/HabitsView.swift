@@ -15,6 +15,7 @@ struct HabitsView: View {
     
     // StoreKit 2 State Manager
     @State private var storeManager = StoreKitManager.shared
+    @State private var trialManager = TrialAccessManager.shared
     @State private var showingPaywallSheet = false
     @State private var showingAddHabitSheet = false
 
@@ -35,7 +36,7 @@ struct HabitsView: View {
                             completedCount: habits.filter(\.isCompletedToday).count
                         ) {
                             // 🔒 Habit Limit Check (Max 5 Habits for Free Users)
-                            if habits.count >= 5 && !storeManager.isPremium {
+                            if habits.count >= 5 && !trialManager.hasAccess(isPremium: storeManager.isPremium) {
                                 showingPaywallSheet = true
                             } else {
                                 showingAddHabitSheet = true
@@ -302,6 +303,15 @@ struct ContributionGridMatrix: View {
             }
         }
         .frame(width: 74, height: 44)
+    }
+}
+
+// MARK: - Helper Button Style
+struct ScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 

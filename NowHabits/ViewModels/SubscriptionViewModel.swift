@@ -10,27 +10,41 @@ final class SubscriptionViewModel: ObservableObject {
     @Published var hasCompletedOnboarding = false
 
     var isPremium: Bool {
-        subscriptionInfo.currentTier != .free
+        subscriptionInfo.subscriptionExpiresAt.map { $0 > Date() } ?? false
     }
 
-    func startFreeTrial() {
-        subscriptionInfo.currentTier = .pro
+    var hasTrialAccess: Bool {
+        guard let trialExpiresAt = subscriptionInfo.trialExpiresAt else { return false }
+        return subscriptionInfo.isTrialActive && trialExpiresAt > Date()
+    }
+
+    var requiresPayment: Bool {
+        subscriptionInfo.trialStartedAt != nil && !hasTrialAccess && !isPremium
+    }
+
+    func startFreeTrial(on startDate: Date = Date()) async {
+        let timeline = TrialTimeline(startDate: startDate)
+        subscriptionInfo.currentTier = .free
         subscriptionInfo.isTrialActive = true
-        subscriptionInfo.trialExpiresAt = Calendar.current.date(byAdding: .day, value: 7, to: Date())
+        subscriptionInfo.trialStartedAt = timeline.startDate
+        subscriptionInfo.trialExpiresAt = timeline.endDate
+        await TrialAccessManager.shared.startFreeTrial(on: startDate)
         hasCompletedOnboarding = true
         isShowingPaywall = false
     }
 
     func purchasePro() {
         subscriptionInfo.currentTier = .pro
+        subscriptionInfo.isTrialActive = false
         subscriptionInfo.subscriptionExpiresAt = Calendar.current.date(byAdding: .month, value: 1, to: Date())
-        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.pro", amount: 2.0, tier: .pro, date: Date()))
+        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.pro", amount: 5.0, tier: .pro, date: Date()))
         hasCompletedOnboarding = true
         isShowingPaywall = false
     }
 
     func purchaseMax() {
         subscriptionInfo.currentTier = .max
+        subscriptionInfo.isTrialActive = false
         subscriptionInfo.subscriptionExpiresAt = Calendar.current.date(byAdding: .month, value: 1, to: Date())
         subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.max", amount: 5.0, tier: .max, date: Date()))
         hasCompletedOnboarding = true
@@ -43,15 +57,12 @@ final class SubscriptionViewModel: ObservableObject {
     
     // MARK: - Restore Purchases
     func restorePurchases() {
-        // If using StoreKit 2:
         Task {
             do {
                 try await AppStore.sync()
-                // Update your premium status here if needed
             } catch {
                 print("Failed to restore purchases: \(error)")
             }
         }
-        
     }
 }

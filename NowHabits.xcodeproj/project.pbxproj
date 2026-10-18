@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A36BAFB7301DEBA70051477B /* NowHabitsWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A3DA9333303F59D900AB4DC5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9332303F59D900AB4DC5 /* Theme.swift */; };
+		A3DA9335303F5A2100AB4DC5 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -37,6 +39,8 @@
 /* Begin PBXFileReference section */
 		A310C4252FFCF1800006C6AD /* NowHabits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NowHabits.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NowHabitsWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A3DA9332303F59D900AB4DC5 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -100,6 +104,8 @@
 			children = (
 				A310C4272FFCF1800006C6AD /* NowHabits */,
 				A36BAFAE301DEBA50051477B /* NowHabitsWatch Watch App */,
+				A3DA9332303F59D900AB4DC5 /* Theme.swift */,
+				A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */,
 				A310C4262FFCF1800006C6AD /* Products */,
 			);
 			sourceTree = "<group>";
@@ -222,6 +228,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A3DA9335303F5A2100AB4DC5 /* OnboardingView.swift in Sources */,
+				A3DA9333303F59D900AB4DC5 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -375,7 +383,7 @@
 				CODE_SIGN_ENTITLEMENTS = NowHabits/NowHabits.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				DEVELOPMENT_TEAM = S3T99358A6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NowHabits;
@@ -391,7 +399,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyansyadav.nowhabits.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -413,7 +421,7 @@
 				CODE_SIGN_ENTITLEMENTS = NowHabits/NowHabits.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				DEVELOPMENT_TEAM = S3T99358A6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NowHabits;
@@ -429,7 +437,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyansyadav.nowhabits.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -450,18 +458,18 @@
 				CODE_SIGN_ENTITLEMENTS = "NowHabitsWatch Watch App/NowHabitsWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				DEVELOPMENT_TEAM = S3T99358A6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NowHabitsWatch;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyans.NowHabits;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyansyadav.nowhabits.app;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyansyadav.nowhabits.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
@@ -485,18 +493,18 @@
 				CODE_SIGN_ENTITLEMENTS = "NowHabitsWatch Watch App/NowHabitsWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 9NMYZ35Y7W;
+				DEVELOPMENT_TEAM = S3T99358A6;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = NowHabitsWatch;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyans.NowHabits;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.shreyansyadav.nowhabits.app;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.shreyans.NowHabits.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shreyansyadav.nowhabits.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;

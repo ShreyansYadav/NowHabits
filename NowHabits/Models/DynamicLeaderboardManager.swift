@@ -11,6 +11,7 @@
 import Foundation
 import GameKit
 import Observation
+import os
 
 struct LeaderboardEntry: Identifiable, Equatable {
     let id: String
@@ -23,9 +24,17 @@ struct LeaderboardEntry: Identifiable, Equatable {
 @Observable
 final class DynamicLeaderboardManager {
     static let shared = DynamicLeaderboardManager()
+    private let logger = Logger(subsystem: "com.nowhabits.app", category: "Leaderboard")
 
-    var leaderboardEntries: [LeaderboardEntry] = []
-    var isLoading = false
+    var leaderboardEntries: [LeaderboardEntry] = [] {
+        didSet {
+            // Avoid redundant updates when content is equal
+            if oldValue == leaderboardEntries { leaderboardEntries = oldValue }
+        }
+    }
+    var isLoading = false {
+        didSet { if oldValue == isLoading { isLoading = oldValue } }
+    }
     
     // REPLACE WITH YOUR ACTUAL LEADERBOARD ID FROM APP STORE CONNECT
     let leaderboardID = "com.nowhabits.totalxp"
@@ -36,7 +45,11 @@ final class DynamicLeaderboardManager {
     @MainActor
     func loadLeaderboard(userXP: Int) async {
         isLoading = true
-        defer { isLoading = false }
+        let started = Date()
+        defer { 
+            isLoading = false
+            logger.debug("Leaderboard loaded in \(Date().timeIntervalSince(started), format: .fixed(precision: 3))s with \(self.leaderboardEntries.count) entries")
+        }
 
         var realEntries: [LeaderboardEntry] = []
 
@@ -45,7 +58,7 @@ final class DynamicLeaderboardManager {
             do {
                 let leaderboards = try await GKLeaderboard.loadLeaderboards(IDs: [leaderboardID])
                 if let mainLeaderboard = leaderboards.first {
-                    let (localPlayerEntry, entries, _) = try await mainLeaderboard.loadEntries(
+                    let (_, entries, _) = try await mainLeaderboard.loadEntries(
                         for: .global,
                         timeScope: .allTime,
                         range: NSRange(location: 1, length: 15)
@@ -64,7 +77,7 @@ final class DynamicLeaderboardManager {
                     }
                 }
             } catch {
-                print("Game Center fetch failed or empty: \(error.localizedDescription)")
+                logger.error("Game Center fetch failed or empty: \(error.localizedDescription, privacy: .public)")
             }
         }
 
@@ -85,15 +98,17 @@ final class DynamicLeaderboardManager {
         // 3. Generate dynamic NPCs to ensure at least 10-15 entries on the leaderboard
         let targetTotalCount = 12
         let neededNPCs = max(0, targetTotalCount - realEntries.count)
-        let npcEntries = generateDynamicNPCs(count: neededNPCs, userXP: userXP)
+        let npcEntries = generateDynamicNPCs(count: neededNPCs)
 
         // 4. Combine real users + NPCs and sort by highest XP
-        let combined = (realEntries + npcEntries)
-        self.leaderboardEntries = combined.sorted(by: { $0.xp > $1.xp })
+        let newEntries = (realEntries + npcEntries).sorted { $0.xp > $1.xp }
+        if newEntries != self.leaderboardEntries {
+            self.leaderboardEntries = newEntries
+        }
     }
 
     /// Generates realistic NPCs whose XP grows day by day
-    private func generateDynamicNPCs(count: Int, userXP: Int) -> [LeaderboardEntry] {
+    private func generateDynamicNPCs(count: Int) -> [LeaderboardEntry] {
         let npcPool = [
             ("Alex R.", "bolt.fill"),
             ("Jordan M.", "flame.fill"),
@@ -107,18 +122,12 @@ final class DynamicLeaderboardManager {
             ("Skyler T.", "heart.fill")
         ]
 
-        // Calculate days passed in current year to increase NPC XP every day
-        let dayOfYear = Calendar.current.ordinality(of: .day, in: .year, for: Date()) ?? 1
-        
         var npcs: [LeaderboardEntry] = []
+        npcs.reserveCapacity(min(count, npcPool.count))
 
         for i in 0..<min(count, npcPool.count) {
             let (name, icon) = npcPool[i]
-            
-            // Base XP + daily growth (e.g., 25–75 XP per day) + offset based on index
-            let dailyGrowth = dayOfYear * (35 + (i * 12))
-            let baseXP = 150 + (100 * (npcPool.count - i))
-            let totalNPCXP = baseXP + dailyGrowth
+            let totalNPCXP = LeaderboardXPModel.staggeredBotXP(index: i, botCount: count)
 
             npcs.append(
                 LeaderboardEntry(

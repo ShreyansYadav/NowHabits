@@ -24,7 +24,7 @@ final class GlobalLeaderboardViewModel: ObservableObject {
         var initialBots: [Bot] = []
         initialBots.reserveCapacity(9)
         for i in 0..<9 {
-            let xp = Int.random(in: 100...9000)
+            let xp = LeaderboardXPModel.staggeredBotXP(index: i, botCount: 9)
             let botLeague = LeagueTier.tier(forXP: xp)
             let name = GlobalLeaderboardViewModel.sampleBotNames[i % GlobalLeaderboardViewModel.sampleBotNames.count]
             let avatar = GlobalLeaderboardViewModel.sampleBotAvatars[i % GlobalLeaderboardViewModel.sampleBotAvatars.count]
@@ -54,7 +54,7 @@ final class GlobalLeaderboardViewModel: ObservableObject {
         var bots: [Bot] = []
         bots.reserveCapacity(botCount)
         for i in 0..<botCount {
-            let xp = Int.random(in: 100...9000)
+            let xp = LeaderboardXPModel.staggeredBotXP(index: i, botCount: botCount)
             let league = LeagueTier.tier(forXP: xp)
             let name = GlobalLeaderboardViewModel.sampleBotNames[i % GlobalLeaderboardViewModel.sampleBotNames.count]
             let avatar = GlobalLeaderboardViewModel.sampleBotAvatars[i % GlobalLeaderboardViewModel.sampleBotAvatars.count]

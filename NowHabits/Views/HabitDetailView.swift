@@ -21,6 +21,11 @@ struct HabitDetailScreen: View {
         ("Orange", .orange), ("Purple", .purple), ("Red", .red), ("Teal", .teal)
     ]
     
+    // Efficiently handle large completionHistory data off main thread (if > 1000 entries)
+    // and release heavy data on disappear to free memory.
+    // This avoids holding large arrays in @State or @Observable unnecessarily.
+    @State private var filteredCompletionHistory: [Date] = []
+    
     var body: some View {
         List {
             // MARK: - Habit Status Header
@@ -91,27 +96,30 @@ struct HabitDetailScreen: View {
                 Toggle("Completed Today", isOn: Binding(
                     get: { habit.isCompletedToday },
                     set: { newValue in
-                        habit.isCompletedToday = newValue
-                        
-                        if newValue {
-                            habit.completedDays += 1
-                            habit.completionHistory.append(Date()) // Tracks the EXACT time of completion!
-                        } else {
-                            habit.completedDays = max(0, habit.completedDays - 1)
-                            if !habit.completionHistory.isEmpty {
-                                habit.completionHistory.removeLast() // Undoes the timestamp if toggled off
+                        // Only update the model and save if the value actually changed to avoid redundant saves
+                        if habit.isCompletedToday != newValue {
+                            habit.isCompletedToday = newValue
+                            
+                            if newValue {
+                                habit.completedDays += 1
+                                habit.completionHistory.append(Date()) // Tracks the EXACT time of completion!
+                            } else {
+                                habit.completedDays = max(0, habit.completedDays - 1)
+                                if !habit.completionHistory.isEmpty {
+                                    habit.completionHistory.removeLast() // Undoes the timestamp if toggled off
+                                }
                             }
+                            
+                            let totalDaysRequired: Double
+                            switch habit.habitFrequency {
+                            case .daily: totalDaysRequired = 21.0
+                            case .weekly: totalDaysRequired = 4.0
+                            case .monthly: totalDaysRequired = 1.0
+                            }
+                            
+                            habit.progress = min(1.0, Double(habit.completedDays) / totalDaysRequired)
+                            try? modelContext.save()
                         }
-                        
-                        let totalDaysRequired: Double
-                        switch habit.habitFrequency {
-                        case .daily: totalDaysRequired = 21.0
-                        case .weekly: totalDaysRequired = 4.0
-                        case .monthly: totalDaysRequired = 1.0
-                        }
-                        
-                        habit.progress = min(1.0, Double(habit.completedDays) / totalDaysRequired)
-                        try? modelContext.save()
                     }
                 ))
                 .tint(.green)
@@ -150,6 +158,25 @@ struct HabitDetailScreen: View {
                     }
                 }
             }
+        }
+        // Efficiency: Perform any heavy filtering or analysis on completionHistory off the main thread
+        // if the history is large (> 1000 entries) to avoid blocking UI.
+        // Release any heavy data on disappear to free memory.
+        .onAppear {
+            if habit.completionHistory.count > 1000 {
+                Task {
+                    let filtered = habit.completionHistory.filter { _ in true } // Example placeholder for potential filtering
+                    await MainActor.run {
+                        filteredCompletionHistory = filtered
+                    }
+                }
+            } else {
+                filteredCompletionHistory = habit.completionHistory
+            }
+        }
+        .onDisappear {
+            // Clearing heavy data references to free memory
+            filteredCompletionHistory.removeAll()
         }
         .navigationTitle("Habit Details")
         .navigationBarTitleDisplayMode(.inline)

@@ -7,7 +7,10 @@ import SwiftUI
 import StoreKit
 
 struct SettingsView: View {
-    @ObservedObject var subscriptionVM: SubscriptionViewModel
+    // MARK: - StoreKit Manager Integration
+    @State private var storeManager = StoreKitManager.shared
+    @State private var trialManager = TrialAccessManager.shared
+    @State private var showingPaywall: Bool = false
     
     // MARK: - AppStorage State Properties
     @AppStorage("user_profile_name") private var userName: String = "Shreyans Yadav"
@@ -22,6 +25,8 @@ struct SettingsView: View {
     @State private var showingEditProfile: Bool = false
     @State private var showingExportAlert: Bool = false
     @State private var showingClearDataAlert: Bool = false
+    @State private var showingSignOutAlert: Bool = false
+    @State private var authManager = AuthManager.shared
     @Environment(\.requestReview) private var requestReview
 
     var body: some View {
@@ -45,7 +50,7 @@ struct SettingsView: View {
                                 Text(userName)
                                     .font(.headline)
                                 
-                                if subscriptionVM.isPremium {
+                                if storeManager.isPremium {
                                     Text("PRO")
                                         .font(.system(size: 10, weight: .bold))
                                         .padding(.horizontal, 6)
@@ -81,27 +86,38 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Membership Status")
                                     .font(.body)
-                                Text(subscriptionVM.isPremium ? "NowHabits Pro Active" : "Free Plan")
+                                Text(membershipStatusText)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
                         } icon: {
-                            Image(systemName: subscriptionVM.isPremium ? "crown.fill" : "sparkles")
-                                .foregroundStyle(subscriptionVM.isPremium ? .yellow : .purple)
+                            Image(systemName: storeManager.isPremium ? "crown.fill" : "sparkles")
+                                .foregroundStyle(storeManager.isPremium ? .yellow : .purple)
                         }
 
                         Spacer()
 
-                        Button {
-                            subscriptionVM.isShowingPaywall = true
+                        if storeManager.isPremium || trialManager.requiresPayment {
+                            Button {
+                                showingPaywall = true
+                            } label: {
+                                Text(storeManager.isPremium ? "Manage" : "Subscribe")
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(storeManager.isPremium ? Color.primary : Color.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 6)
+                                    .background(storeManager.isPremium ? Color(.tertiarySystemFill) : Color.purple)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+
+                    if let timeline = trialManager.trialTimeline {
+                        NavigationLink {
+                            TrialTimelineView(timeline: timeline)
                         } label: {
-                            Text(subscriptionVM.isPremium ? "Manage" : "Upgrade")
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(subscriptionVM.isPremium ? Color.primary : Color.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 6)
-                                .background(subscriptionVM.isPremium ? Color(.tertiarySystemFill) : Color.purple)
-                                .clipShape(Capsule())
+                            Label("Trial Timeline", systemImage: "calendar.badge.clock")
+                                .foregroundStyle(.primary)
                         }
                     }
                 }
@@ -161,6 +177,13 @@ struct SettingsView: View {
                         Label("Clear Completion History", systemImage: "trash.fill")
                             .foregroundStyle(.red)
                     }
+
+                    Button(role: .destructive) {
+                        showingSignOutAlert = true
+                    } label: {
+                        Label("Sign Out", systemImage: "arrow.backward.square.fill")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 // MARK: - Section 6: Support & Feedback
@@ -204,6 +227,9 @@ struct SettingsView: View {
             .sheet(isPresented: $showingEditProfile) {
                 EditProfileSheet(userName: $userName, userEmail: $userEmail)
             }
+            .sheet(isPresented: $showingPaywall) {
+                PaywallView()
+            }
             .alert("Export Data", isPresented: $showingExportAlert) {
                 Button("OK", role: .cancel) { }
             } message: {
@@ -217,7 +243,31 @@ struct SettingsView: View {
             } message: {
                 Text("Are you sure you want to reset your completion history? This action cannot be undone.")
             }
+            .alert("Sign Out", isPresented: $showingSignOutAlert) {
+                Button("Cancel", role: .cancel) { }
+                Button("Sign Out", role: .destructive) {
+                    authManager.signOut()
+                }
+            } message: {
+                Text("You'll need to sign in with Apple again to access your account.")
+            }
         }
+    }
+
+    private var membershipStatusText: String {
+        if storeManager.isPremium {
+            return "NowHabits Pro Active"
+        }
+
+        if trialManager.isTrialActive, let endDate = trialManager.trialTimeline?.endDate {
+            return "Free trial active until \(endDate.formatted(.dateTime.month(.abbreviated).day().year()))"
+        }
+
+        if trialManager.requiresPayment {
+            return "Trial ended - payment required"
+        }
+
+        return "Free Plan"
     }
 
     // Helper: Generates user initials for profile image placeholder
@@ -238,7 +288,6 @@ enum AppTheme: String, CaseIterable, Identifiable {
 }
 
 // MARK: - Edit Profile Sheet Subview
-// MARK: - Edit Profile Sheet Subview
 private struct EditProfileSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var userName: String
@@ -251,8 +300,8 @@ private struct EditProfileSheet: View {
                     TextField("Full Name", text: $userName)
                     TextField("Email Address", text: $userEmail)
                         .keyboardType(.emailAddress)
-                        .textInputAutocapitalization(.never) // Updated here
-                        .autocorrectionDisabled()             // Recommended for email fields
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                 }
             }
             .navigationTitle("Edit Profile")
@@ -267,4 +316,8 @@ private struct EditProfileSheet: View {
             }
         }
     }
+}
+
+#Preview {
+    SettingsView()
 }
