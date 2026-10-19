@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A32D91BF3086493600CF8A7D /* PauseTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32D91BE3086493600CF8A7D /* PauseTheme.swift */; };
 		A36BAFB7301DEBA70051477B /* NowHabitsWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A3DA9333303F59D900AB4DC5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9332303F59D900AB4DC5 /* Theme.swift */; };
 		A3DA9335303F5A2100AB4DC5 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */; };
@@ -38,6 +39,7 @@
 
 /* Begin PBXFileReference section */
 		A310C4252FFCF1800006C6AD /* NowHabits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NowHabits.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A32D91BE3086493600CF8A7D /* PauseTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PauseTheme.swift; sourceTree = "<group>"; };
 		A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NowHabitsWatch Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A3DA9332303F59D900AB4DC5 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 				A36BAFAE301DEBA50051477B /* NowHabitsWatch Watch App */,
 				A3DA9332303F59D900AB4DC5 /* Theme.swift */,
 				A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */,
+				A32D91BE3086493600CF8A7D /* PauseTheme.swift */,
 				A310C4262FFCF1800006C6AD /* Products */,
 			);
 			sourceTree = "<group>";
@@ -229,6 +232,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A3DA9335303F5A2100AB4DC5 /* OnboardingView.swift in Sources */,
+				A32D91BF3086493600CF8A7D /* PauseTheme.swift in Sources */,
 				A3DA9333303F59D900AB4DC5 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

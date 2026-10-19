@@ -1,89 +1,105 @@
 import Foundation
 import SwiftUI
 
-enum SubscriptionTier: String, Codable, CaseIterable {
-    case basic
-    case gold
-    case plus
+enum BillingPeriod: String, Codable, CaseIterable, Identifiable {
+    case monthly
+    case annual
+
+    var id: String { rawValue }
+    var label: String { self == .monthly ? "Monthly" : "Annual" }
+}
+
+enum SubscriptionTier: String, Codable, CaseIterable, Comparable {
+    case natural
+    case executive
+    case ultra
 
     var displayName: String {
         switch self {
-        case .basic: return "Basic"
-        case .gold: return "Gold"
-        case .plus: return "NowHabits+"
+        case .natural: return "Natural"
+        case .executive: return "Executive"
+        case .ultra: return "Ultra"
         }
     }
 
-    var monthlyFee: String {
+    var maxShieldedApps: Int {
         switch self {
-        case .basic: return "$2.99/mo"
-        case .gold: return "$5.99/mo"
-        case .plus: return "$9.99/mo"
-        }
-    }
-
-    var maxHabits: Int {
-        switch self {
-        case .basic: return 10
-        case .gold: return 20
-        case .plus: return Int.max
+        case .natural: return 10
+        case .executive: return 20
+        case .ultra: return Int.max
         }
     }
 
     var xpMultiplier: Double {
         switch self {
-        case .basic: return 1.0
-        case .gold: return 1.5
-        case .plus: return 2.0
+        case .natural: return 1.0
+        case .executive: return 1.5
+        case .ultra: return 2.0
+        }
+    }
+
+    var maxHabits: Int {
+        switch self {
+        case .natural: return 5
+        case .executive: return 20
+        case .ultra: return Int.max
         }
     }
 
     var badge: String? {
         switch self {
-        case .gold: return "MOST POPULAR"
+        case .executive: return "MOST POPULAR"
         default: return nil
         }
     }
 
     var icon: String {
         switch self {
-        case .basic: return "checkmark.seal.fill"
-        case .gold: return "crown.fill"
-        case .plus: return "sparkles"
+        case .natural: return "checkmark.seal.fill"
+        case .executive: return "crown.fill"
+        case .ultra: return "sparkles"
         }
     }
 
     var accentColor: Color {
         switch self {
-        case .basic: return .blue
-        case .gold: return .yellow
-        case .plus: return .purple
+        case .natural: return .blue
+        case .executive: return .yellow
+        case .ultra: return .purple
         }
     }
 
     var features: [String] {
         switch self {
-        case .basic:
-            return ["Track up to 10 habits", "Basic tracking & insights", "Standard streak tracking"]
-        case .gold:
-            return ["Track up to 20 habits", "1.5x XP multiplier", "Better insights & analytics", "Leaderboard boost"]
-        case .plus:
-            return ["Unlimited habits", "2x XP multiplier", "Deepest analytics", "Custom themes & widgets", "Priority support"]
+        case .natural:
+            return ["Shield up to 10 apps", "Friction screen with delay and reason", "Weekly summary and streaks", "Global leaderboard"]
+        case .executive:
+            return ["Shield up to 20 apps", "1.5x XP multiplier", "Executive shield skins and nameplates", "League season rewards"]
+        case .ultra:
+            return ["Unlimited shielded apps", "2x XP multiplier", "Full shield and nameplate catalog", "Ultra-exclusive awards"]
         }
     }
 
-    // Maps to StoreKitManager product IDs
-    var productID: String {
-        switch self {
-        case .basic: return "com.shreyansyadav.nowhabits.app.basic.monthly"
-        case .gold: return "com.shreyansyadav.nowhabits.app.gold.monthly"
-        case .plus: return "com.shreyansyadav.nowhabits.app.plus.monthly"
+    static func < (lhs: SubscriptionTier, rhs: SubscriptionTier) -> Bool {
+        allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
+    }
+
+    func productID(for period: BillingPeriod) -> String {
+        "com.shreyans.Pause.\(rawValue).\(period.rawValue)"
+    }
+
+    static func parse(productID: String) -> (tier: SubscriptionTier, period: BillingPeriod)? {
+        for tier in allCases {
+            for period in BillingPeriod.allCases where tier.productID(for: period) == productID {
+                return (tier, period)
+            }
         }
+        return nil
     }
 }
 
 struct SubscriptionInfo: Codable, Equatable {
-    var currentTier: SubscriptionTier? = nil // nil = free trial / no subscription
+    var currentTier: SubscriptionTier? = nil
     var isTrialActive: Bool = false
     var trialStartedAt: Date?
     var trialExpiresAt: Date?

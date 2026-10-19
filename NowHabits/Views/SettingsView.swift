@@ -228,7 +228,7 @@ struct SettingsView: View {
                 EditProfileSheet(userName: $userName, userEmail: $userEmail)
             }
             .sheet(isPresented: $showingPaywall) {
-                PaywallView()
+                PaywallView(storeKit: storeManager)
             }
             .alert("Export Data", isPresented: $showingExportAlert) {
                 Button("OK", role: .cancel) { }

@@ -5,11 +5,12 @@ import SwiftUI
 
 struct OnboardingPaywallView: View {
     @Binding var isOnboardingCompleted: Bool
-    @State private var trialManager = TrialAccessManager.shared
     @State private var isStartingTrial = false
     @State private var showingTimeline = false
 
     var body: some View {
+        let trialManager = TrialAccessManager.shared
+
         ZStack {
             LinearGradient(
                 colors: [Color(.systemGroupedBackground), Color.purple.opacity(0.08)],

@@ -24,7 +24,7 @@ final class SubscriptionViewModel: ObservableObject {
 
     func startFreeTrial(on startDate: Date = Date()) async {
         let timeline = TrialTimeline(startDate: startDate)
-        subscriptionInfo.currentTier = .free
+        subscriptionInfo.currentTier = .natural
         subscriptionInfo.isTrialActive = true
         subscriptionInfo.trialStartedAt = timeline.startDate
         subscriptionInfo.trialExpiresAt = timeline.endDate
@@ -34,25 +34,26 @@ final class SubscriptionViewModel: ObservableObject {
     }
 
     func purchasePro() {
-        subscriptionInfo.currentTier = .pro
+        subscriptionInfo.currentTier = .executive
         subscriptionInfo.isTrialActive = false
         subscriptionInfo.subscriptionExpiresAt = Calendar.current.date(byAdding: .month, value: 1, to: Date())
-        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.pro", amount: 5.0, tier: .pro, date: Date()))
+        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.pro", amount: 5.0, tier: .executive, date: Date()))
         hasCompletedOnboarding = true
         isShowingPaywall = false
     }
 
     func purchaseMax() {
-        subscriptionInfo.currentTier = .max
+        subscriptionInfo.currentTier = .ultra
         subscriptionInfo.isTrialActive = false
         subscriptionInfo.subscriptionExpiresAt = Calendar.current.date(byAdding: .month, value: 1, to: Date())
-        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.max", amount: 5.0, tier: .max, date: Date()))
+        subscriptionInfo.purchaseHistory.append(Purchase(id: UUID(), productID: "habitpet.max", amount: 5.0, tier: .ultra, date: Date()))
         hasCompletedOnboarding = true
         isShowingPaywall = false
     }
 
     func canAddMoreHabits(_ currentHabitCount: Int) -> Bool {
-        currentHabitCount < subscriptionInfo.currentTier.maxHabits
+        let limit = subscriptionInfo.currentTier?.maxHabits ?? SubscriptionTier.natural.maxHabits
+        return currentHabitCount < limit
     }
     
     // MARK: - Restore Purchases

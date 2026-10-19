@@ -94,7 +94,7 @@ struct HabitsView: View {
                 AddEditHabitView()
             }
             .sheet(isPresented: $showingPaywallSheet) {
-                PaywallView()
+                PaywallView(storeKit: storeManager)
             }
 
             // MARK: - Full Screen Animated Celebration Popup

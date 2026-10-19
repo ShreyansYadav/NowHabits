@@ -5,6 +5,7 @@ import SwiftUI
 
 struct MainTabView: View {
     @State private var isPaywallPresented = false
+    @State private var storeManager = StoreKitManager.shared
 
     var body: some View {
         TabView {
@@ -25,7 +26,7 @@ struct MainTabView: View {
             }
         }
         .sheet(isPresented: $isPaywallPresented) {
-            PaywallView()
+            PaywallView(storeKit: storeManager)
         }
     }
 }

@@ -27,19 +27,19 @@ struct NowHabitsApp: App {
                 } else if trialManager.hasAccess(isPremium: storeManager.isPremium) {
                     MainTabView()
                 } else {
-                    PaywallView(allowsDismiss: false)
+                    PaywallView(storeKit: storeManager)
                 }
             }
             .preferredColorScheme(isDarkMode ? .dark : .light)
             .task {
-                await storeManager.updateSubscriptionStatus()
+                await storeManager.refreshEntitlements()
                 trialManager.refreshStoredTrialState()
                 await authManager.checkExistingCredentialState()
             }
-            .onChange(of: scenePhase) { _, newPhase in
+            .onChange(of: scenePhase) { newPhase in
                 if newPhase == .active {
                     Task {
-                        await storeManager.updateSubscriptionStatus()
+                        await storeManager.refreshEntitlements()
                         trialManager.refreshStoredTrialState()
                     }
                 }
