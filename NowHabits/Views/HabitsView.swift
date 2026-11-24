@@ -1,7 +1,6 @@
+//
 //  HabitsView.swift
 //  NowHabits
-//
-//  Created by Shreyans Yadav on 09/07/26.
 //
 
 import SwiftUI
@@ -13,30 +12,34 @@ struct HabitsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Habit.habitStartedAt, order: .reverse) private var habits: [Habit]
     
-    // StoreKit 2 State Manager
     @State private var storeManager = StoreKitManager.shared
-    @State private var trialManager = TrialAccessManager.shared
+    @State private var themeManager = ThemeManager.shared
     @State private var showingPaywallSheet = false
     @State private var showingAddHabitSheet = false
 
-    // MARK: - Arc Celebration Popup States
+    // Arc Celebration Popup States
     @State private var showArcPopup = false
     @State private var activeCount = 0
     @State private var activeHabitName = ""
+    @State private var toggleFeedback = false
+
+    private var activeAccent: Color {
+        themeManager.activePrimaryAccent(for: storeManager.effectiveTier)
+    }
 
     var body: some View {
         ZStack {
-            // MARK: - Main Content Layer
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 20) {
-                        // Header Dashboard
                         DashboardHeaderView(
                             totalCount: habits.count,
-                            completedCount: habits.filter(\.isCompletedToday).count
+                            completedCount: habits.filter(\.isCompletedToday).count,
+                            accentColor: activeAccent,
+                            tierBadge: storeManager.effectiveTier == .free ? nil : storeManager.effectiveTier.displayName.uppercased()
                         ) {
-                            // 🔒 Habit Limit Check (Max 5 Habits for Free Users)
-                            if habits.count >= 5 && !trialManager.hasAccess(isPremium: storeManager.isPremium) {
+                            let maxAllowed = storeManager.effectiveTier.maxHabits
+                            if habits.count >= maxAllowed {
                                 showingPaywallSheet = true
                             } else {
                                 showingAddHabitSheet = true
@@ -47,7 +50,7 @@ struct HabitsView: View {
                             ContentUnavailableView {
                                 Label("No Habits Tracked", systemImage: "plus.circle.fill")
                             } description: {
-                                Text("Tap the button above to begin building your habits.")
+                                Text("Tap the + button above to begin building your habits.")
                             }
                             .padding(.top, 60)
                         } else {
@@ -56,10 +59,13 @@ struct HabitsView: View {
                                     NavigationLink {
                                         HabitDetailView(habit: habit)
                                     } label: {
-                                        InteractiveHabitCard(habit: habit, onToggle: {
-                                            toggleHabitCompletion(habit)
-                                        })
+                                        InteractiveHabitCard(
+                                            habit: habit,
+                                            canShowCustomBanner: storeManager.effectiveTier.canUseCustomBanners,
+                                            onToggle: { toggleHabitCompletion(habit) }
+                                        )
                                     }
+                                    .buttonStyle(.plain)
                                 }
                             }
                             .padding(.horizontal)
@@ -74,7 +80,7 @@ struct HabitsView: View {
                     ZStack {
                         Color(.systemBackground)
                         Circle()
-                            .fill(Color.purple.opacity(0.06))
+                            .fill(activeAccent.opacity(0.08))
                             .frame(width: 350, height: 350)
                             .blur(radius: 70)
                             .offset(x: 180, y: -150)
@@ -82,6 +88,7 @@ struct HabitsView: View {
                     .ignoresSafeArea()
                 )
             }
+            .sensoryFeedback(.impact(weight: .medium), trigger: toggleFeedback)
             .onAppear {
                 verifyDailyRolloverResets()
             }
@@ -97,7 +104,6 @@ struct HabitsView: View {
                 PaywallView(storeKit: storeManager)
             }
 
-            // MARK: - Full Screen Animated Celebration Popup
             if showArcPopup {
                 ArcHabitPopupView(
                     isPresented: $showArcPopup,
@@ -117,8 +123,7 @@ struct HabitsView: View {
     }
 
     private func toggleHabitCompletion(_ habit: Habit) {
-        let impactFeedback = UIImpactFeedbackGenerator(style: .medium)
-        impactFeedback.impactOccurred()
+        toggleFeedback.toggle()
 
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
             habit.isCompletedToday.toggle()
@@ -130,7 +135,8 @@ struct HabitsView: View {
                 activeHabitName = habit.habitName
                 activeCount = habit.completedDays
                 
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(100))
                     showArcPopup = true
                 }
             } else {
@@ -148,10 +154,11 @@ struct HabitsView: View {
     }
 }
 
-// MARK: - Dashboard Header View
 struct DashboardHeaderView: View {
     let totalCount: Int
     let completedCount: Int
+    let accentColor: Color
+    let tierBadge: String?
     let onAddTap: () -> Void
     
     var body: some View {
@@ -162,13 +169,22 @@ struct DashboardHeaderView: View {
                     .foregroundStyle(.secondary)
                     .textCase(.uppercase)
                 
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .center, spacing: 8) {
                     Text("NowHabits")
                         .font(.system(size: 34, weight: .black, design: .rounded))
                     
                     Circle()
-                        .fill(Color.purple)
+                        .fill(accentColor)
                         .frame(width: 7, height: 7)
+                    
+                    if let tierBadge {
+                        Text(tierBadge)
+                            .font(.system(size: 10, weight: .black))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(accentColor.opacity(0.16), in: Capsule())
+                            .foregroundStyle(accentColor)
+                    }
                 }
                 
                 if totalCount > 0 {
@@ -185,8 +201,8 @@ struct DashboardHeaderView: View {
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(14)
-                    .background(Circle().fill(Color.purple.gradient))
-                    .shadow(color: Color.purple.opacity(0.3), radius: 8, x: 0, y: 4)
+                    .background(Circle().fill(accentColor.gradient))
+                    .shadow(color: accentColor.opacity(0.3), radius: 8, x: 0, y: 4)
             }
             .buttonStyle(ScaleButtonStyle())
         }
@@ -195,81 +211,107 @@ struct DashboardHeaderView: View {
     }
 }
 
-// MARK: - Interactive Habit Card
 struct InteractiveHabitCard: View {
     @Bindable var habit: Habit
+    let canShowCustomBanner: Bool
     let onToggle: () -> Void
     
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onToggle) {
-                ZStack {
-                    Circle()
-                        .stroke(habit.isCompletedToday ? Color.green : Color.primary.opacity(0.15), lineWidth: 2.5)
-                        .frame(width: 28, height: 28)
-                    
-                    if habit.isCompletedToday {
+        VStack(alignment: .leading, spacing: 10) {
+            if canShowCustomBanner, habit.hasCustomBanner {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.caption2.weight(.bold))
+                    Text(habit.bannerText.isEmpty ? "EXCLUSIVE HABIT" : habit.bannerText.uppercased())
+                        .font(.system(size: 10, weight: .black, design: .rounded))
+                        .kerning(1.1)
+                    Spacer()
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    LinearGradient(
+                        colors: [habit.bannerColor ?? habit.tintColor, (habit.bannerColor ?? habit.tintColor).opacity(0.65)],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                )
+            }
+
+            HStack(spacing: 12) {
+                Button(action: onToggle) {
+                    ZStack {
                         Circle()
-                            .fill(Color.green)
-                            .frame(width: 18, height: 18)
-                            .transition(.scale.combined(with: .opacity))
+                            .stroke(habit.isCompletedToday ? Color.green : Color.primary.opacity(0.15), lineWidth: 2.5)
+                            .frame(width: 28, height: 28)
+                        
+                        if habit.isCompletedToday {
+                            Circle()
+                                .fill(Color.green)
+                                .frame(width: 18, height: 18)
+                                .transition(.scale.combined(with: .opacity))
+                        }
                     }
                 }
-            }
-            .buttonStyle(.plain)
-            
-            VStack(alignment: .leading, spacing: 4) {
-                ZStack(alignment: .leading) {
-                    Text(habit.habitName)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(habit.isCompletedToday ? .secondary : .primary)
-                        .lineLimit(1)
-                    
-                    if habit.isCompletedToday {
-                        ScribbleLineShape()
-                            .stroke(Color.black.opacity(0.85), lineWidth: 2)
-                            .frame(height: 8)
+                .buttonStyle(.plain)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    ZStack(alignment: .leading) {
+                        Text(habit.habitName)
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(habit.isCompletedToday ? .secondary : .primary)
+                            .lineLimit(1)
+                        
+                        if habit.isCompletedToday {
+                            ScribbleLineShape()
+                                .stroke(Color.primary.opacity(0.75), lineWidth: 2)
+                                .frame(height: 8)
+                        }
                     }
+                    
+                    HStack(spacing: 6) {
+                        Label("\(habit.completedDays) Days", systemImage: "flame.fill")
+                            .foregroundStyle(habit.completedDays > 0 ? .orange : .secondary)
+                        
+                        Text("•").foregroundStyle(.tertiary)
+                        
+                        Text(habit.category.rawValue.capitalized)
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.caption)
                 }
                 
-                HStack(spacing: 6) {
-                    Label("\(habit.completedDays) Days", systemImage: "flame.fill")
-                        .foregroundStyle(habit.completedDays > 0 ? .orange : .secondary)
-                    
-                    Text("•")
-                        .foregroundStyle(.tertiary)
-                    
-                    Text(habit.category.rawValue.capitalized)
-                        .foregroundStyle(.secondary)
-                }
-                .font(.caption)
+                Spacer()
+                
+                ContributionGridMatrix(completionHistory: habit.completionHistory, tintColor: habit.tintColor)
+                    .frame(width: 76, height: 50)
+                
+                Image(systemName: habit.sfSymbolName)
+                    .font(.title3)
+                    .foregroundStyle(habit.isCompletedToday ? .secondary : habit.tintColor)
+                    .frame(width: 42, height: 42)
+                    .background(habit.isCompletedToday ? Color.primary.opacity(0.04) : habit.tintColor.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
             }
-            
-            Spacer()
-            
-            ContributionGridMatrix(completionHistory: habit.completionHistory, tintColor: habit.tintColor)
-                .frame(width: 76, height: 50)
-            
-            Image(systemName: habit.sfSymbolName)
-                .font(.title3)
-                .foregroundStyle(habit.isCompletedToday ? .secondary : habit.tintColor)
-                .frame(width: 42, height: 42)
-                .background(habit.isCompletedToday ? Color.primary.opacity(0.04) : habit.tintColor.opacity(0.12))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .padding(.vertical, 12)
         .padding(.horizontal, 14)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
-        .cornerRadius(20)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(
+                    canShowCustomBanner && habit.hasCustomBanner
+                        ? (habit.bannerColor ?? habit.tintColor).opacity(0.45)
+                        : Color.primary.opacity(0.06),
+                    lineWidth: 1
+                )
         )
-        .shadow(color: Color.black.opacity(0.02), radius: 6, x: 0, y: 3)
+        .shadow(color: Color.black.opacity(0.03), radius: 6, x: 0, y: 3)
     }
 }
 
-// MARK: - Subcomponent: 5-Week Contribution Grid Generator
 struct ContributionGridMatrix: View {
     let completionHistory: [Date]
     let tintColor: Color
@@ -306,16 +348,10 @@ struct ContributionGridMatrix: View {
     }
 }
 
-// MARK: - Helper Button Style
 struct ScaleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
-}
-
-#Preview {
-    HabitsView()
-        .modelContainer(for: Habit.self, inMemory: true)
 }

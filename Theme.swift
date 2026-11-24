@@ -1,10 +1,79 @@
 import SwiftUI
+import Observation
 
-// MARK: - Shared Colors
+// MARK: - App Appearance Mode
+enum AppTheme: String, CaseIterable, Identifiable {
+    case system = "System Default"
+    case light = "Light"
+    case dark = "Dark"
+
+    var id: String { rawValue }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+// MARK: - Dynamic Theme & Exclusive Studio Manager
+@Observable
+@MainActor
+final class ThemeManager {
+    static let shared = ThemeManager()
+
+    private let customAccentKey = "exclusive.customAccentHex"
+    private let customSecondaryKey = "exclusive.customSecondaryHex"
+    private let useCustomThemeKey = "exclusive.useCustomTheme"
+
+    var customAccentHex: String {
+        didSet { UserDefaults.standard.set(customAccentHex, forKey: customAccentKey) }
+    }
+
+    var customSecondaryHex: String {
+        didSet { UserDefaults.standard.set(customSecondaryHex, forKey: customSecondaryKey) }
+    }
+
+    var isCustomThemeEnabled: Bool {
+        didSet { UserDefaults.standard.set(isCustomThemeEnabled, forKey: useCustomThemeKey) }
+    }
+
+    private init() {
+        self.customAccentHex = UserDefaults.standard.string(forKey: customAccentKey) ?? "#8B5CF6"
+        self.customSecondaryHex = UserDefaults.standard.string(forKey: customSecondaryKey) ?? "#EC4899"
+        self.isCustomThemeEnabled = UserDefaults.standard.bool(forKey: useCustomThemeKey)
+    }
+
+    func activePrimaryAccent(for tier: SubscriptionTier) -> Color {
+        guard tier.canUseCustomTheme, isCustomThemeEnabled,
+              let color = Color.fromHex(customAccentHex) else {
+            return .purple
+        }
+        return color
+    }
+
+    func activeSecondaryAccent(for tier: SubscriptionTier) -> Color {
+        guard tier.canUseCustomTheme, isCustomThemeEnabled,
+              let color = Color.fromHex(customSecondaryHex) else {
+            return .indigo
+        }
+        return color
+    }
+
+    func enforcePlanEntitlements(for tier: SubscriptionTier) {
+        if !tier.canUseCustomTheme && isCustomThemeEnabled {
+            isCustomThemeEnabled = false
+        }
+    }
+}
+
+// MARK: - Shared Semantic Colors (Dark Mode Adaptive)
 public extension Color {
-    static let appBackground = Color(red: 0.98, green: 0.98, blue: 0.99)
-    static let cardBackground = Color.white
-    static let hairline = Color.black.opacity(0.06)
+    static let appBackground = Color(.systemGroupedBackground)
+    static let cardBackground = Color(.secondarySystemGroupedBackground)
+    static let hairline = Color.primary.opacity(0.08)
     static let softShadow = Color.black.opacity(0.06)
     static let primaryAccent = Color.purple
     static let secondaryAccent = Color.indigo
@@ -15,9 +84,9 @@ public struct CardBackground: ViewModifier {
     public init() {}
     public func body(content: Content) -> some View {
         content
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 20)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .stroke(Color.hairline, lineWidth: 1)
             )
             .shadow(color: Color.softShadow, radius: 10, x: 0, y: 6)
@@ -31,19 +100,25 @@ public extension View {
 // MARK: - Primary Button Modifier
 public struct PrimaryButton: ViewModifier {
     let isInverted: Bool
-    public init(isInverted: Bool = false) { self.isInverted = isInverted }
+    var tint: Color = .purple
+    public init(isInverted: Bool = false, tint: Color = .purple) {
+        self.isInverted = isInverted
+        self.tint = tint
+    }
     public func body(content: Content) -> some View {
         content
             .foregroundStyle(isInverted ? .black : .white)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity)
-            .background(isInverted ? Color.white : Color.primaryAccent)
+            .background(isInverted ? Color.white : tint)
             .clipShape(Capsule())
-            .shadow(color: (isInverted ? Color.black.opacity(0.12) : Color.primaryAccent.opacity(0.25)),
+            .shadow(color: (isInverted ? Color.black.opacity(0.12) : tint.opacity(0.28)),
                     radius: 10, x: 0, y: 6)
     }
 }
 
 public extension View {
-    func primaryButton(inverted: Bool = false) -> some View { modifier(PrimaryButton(isInverted: inverted)) }
+    func primaryButton(inverted: Bool = false, tint: Color = .purple) -> some View {
+        modifier(PrimaryButton(isInverted: inverted, tint: tint))
+    }
 }

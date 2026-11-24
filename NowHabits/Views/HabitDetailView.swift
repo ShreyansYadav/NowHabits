@@ -54,11 +54,12 @@ struct HabitDetailScreen: View {
                                 
                                 Section("Choose Custom Tint") {
                                     ForEach(colorPalette, id: \.name) { item in
+                                        let hex = item.color.toHex() ?? "#000000"
                                         Button {
-                                            habit.colorHex = item.color.toHex()
+                                            habit.colorHex = hex
                                             try? modelContext.save()
                                         } label: {
-                                            Label(item.name, systemImage: habit.colorHex == item.color.toHex() ? "checkmark.circle.fill" : "circle.fill")
+                                            Label(item.name, systemImage: habit.colorHex == hex ? "checkmark.circle.fill" : "circle.fill")
                                         }
                                     }
                                 }

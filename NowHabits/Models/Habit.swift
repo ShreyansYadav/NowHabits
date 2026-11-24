@@ -2,14 +2,15 @@
 //  Habit.swift
 //  NowHabits
 //
-//  Created by Shreyans Yadav on 07/07/26.
-//
 
 import Foundation
 import SwiftUI
 import SwiftData
+#if canImport(UIKit)
+import UIKit
+#endif
 
-enum HabitCategory: String, Codable, CaseIterable {
+public enum HabitCategory: String, Codable, CaseIterable, Sendable {
     case health
     case study
     case skill
@@ -18,33 +19,35 @@ enum HabitCategory: String, Codable, CaseIterable {
     case other
 }
 
-enum HabitFrequency: String, Codable, CaseIterable {
+public enum HabitFrequency: String, Codable, CaseIterable, Sendable {
     case daily
     case weekly
     case monthly
 }
 
 @Model
-final class Habit {
-    var habitName: String
-    var habitStartedAt: Date
-    var category: HabitCategory
-    var habitFrequency: HabitFrequency
-    var isCompletedToday: Bool
-    var habitEndDate: Date?
-    var completedDays: Int
-    var reminderEnabled: Bool
-    var reminderTime: Date
-    var isFavorite: Bool
-    var progress: Double
-    var sfSymbolName: String
-    var colorHex: String
-    var completionHistory: [Date] // Complete timestamp log storage array
+public final class Habit {
+    public var habitName: String
+    public var habitStartedAt: Date
+    public var category: HabitCategory
+    public var habitFrequency: HabitFrequency
+    public var isCompletedToday: Bool
+    public var habitEndDate: Date?
+    public var completedDays: Int
+    public var reminderEnabled: Bool
+    public var reminderTime: Date
+    public var isFavorite: Bool
+    public var progress: Double
+    public var sfSymbolName: String
+    public var colorHex: String
+    public var completionHistory: [Date]
+    public var reflections: [String: String]
     
-    // NEW: Keyed by ISO Date String ("YYYY-MM-DD") -> Reflection Note
-    var reflections: [String: String]
+    // Exclusive Tier Custom Banner Properties
+    public var bannerHex: String = ""
+    public var bannerText: String = ""
     
-    init(
+    public init(
         habitName: String,
         habitStartedAt: Date,
         category: HabitCategory,
@@ -59,7 +62,9 @@ final class Habit {
         sfSymbolName: String = "",
         colorHex: String = "#34C759",
         completionHistory: [Date] = [],
-        reflections: [String: String] = [:]
+        reflections: [String: String] = [:],
+        bannerHex: String = "",
+        bannerText: String = ""
     ) {
         self.habitName = habitName
         self.habitStartedAt = habitStartedAt
@@ -75,6 +80,8 @@ final class Habit {
         self.colorHex = colorHex
         self.completionHistory = completionHistory
         self.reflections = reflections
+        self.bannerHex = bannerHex
+        self.bannerText = bannerText
         
         if sfSymbolName.isEmpty {
             switch category {
@@ -90,30 +97,23 @@ final class Habit {
         }
     }
     
-    // MARK: - Reflection Journal Management
-    
-    /// Adds or updates a reflection entry for a specific date (defaults to today)
-    func addReflection(_ text: String, for date: Date = Date()) {
+    public func addReflection(_ text: String, for date: Date = Date()) {
         let key = Habit.dateFormatter.string(from: date)
         self.reflections[key] = text
     }
     
-    /// Retrieves a reflection entry for a specific date
-    func reflection(for date: Date = Date()) -> String? {
+    public func reflection(for date: Date = Date()) -> String? {
         let key = Habit.dateFormatter.string(from: date)
         return reflections[key]
     }
     
-    private static let dateFormatter: DateFormatter = {
+    public static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter
     }()
     
-    // MARK: - Dynamic Streak & Automation Engine
-    
-    /// Calculates the current consecutive day streak from completion history timestamps
-    var currentStreak: Int {
+    public var currentStreak: Int {
         let calendar = Calendar.current
         let sortedHistory = completionHistory.map { calendar.startOfDay(for: $0) }.sorted(by: >)
         
@@ -129,7 +129,6 @@ final class Habit {
         let today = calendar.startOfDay(for: Date())
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
         
-        // If the most recent completion wasn't today or yesterday, the streak is broken
         guard uniqueDates[0] == today || uniqueDates[0] == yesterday else {
             return 0
         }
@@ -149,8 +148,7 @@ final class Habit {
         return streak
     }
     
-    /// Checks if the calendar day has rolled over and cleanly resets the interactive state
-    func autoResetDailyStatus() {
+    public func autoResetDailyStatus() {
         let calendar = Calendar.current
         
         if isCompletedToday {
@@ -165,35 +163,36 @@ final class Habit {
     }
 }
 
-// MARK: - Hex Color Utility Extensions
-extension Habit {
+// MARK: - Hex Color & Custom Banner Extensions
+public extension Habit {
     var tintColor: Color {
-        Color(hex: colorHex) ?? .accentColor
+        color(from: colorHex) ?? .accentColor
+    }
+    
+    var hasCustomBanner: Bool {
+        !bannerHex.isEmpty || !bannerText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var bannerColor: Color? {
+        guard !bannerHex.isEmpty else { return nil }
+        return color(from: bannerHex)
+    }
+
+    private func color(from hex: String) -> Color? {
+        var value = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.hasPrefix("#") {
+            value.removeFirst()
+        }
+
+        guard value.count == 6, let rgb = UInt32(value, radix: 16) else {
+            return nil
+        }
+
+        return Color(
+            red: Double((rgb >> 16) & 0xFF) / 255,
+            green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255
+        )
     }
 }
 
-extension Color {
-    init?(hex: String) {
-        var hexSanitized = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        hexSanitized = hexSanitized.replacingOccurrences(of: "#", with: "")
-        
-        var rgb: UInt64 = 0
-        guard Scanner(string: hexSanitized).scanHexInt64(&rgb) else { return nil }
-        
-        let r = Double((rgb & 0xFF0000) >> 16) / 255.0
-        let g = Double((rgb & 0x00FF00) >> 8) / 255.0
-        let b = Double(rgb & 0x0000FF) / 255.0
-        
-        self.init(red: r, green: g, blue: b)
-    }
-    
-    func toHex() -> String {
-        guard let components = UIColor(self).cgColor.components, components.count >= 3 else {
-            return "#34C759"
-        }
-        let r = Float(components[0])
-        let g = Float(components[1])
-        let b = Float(components[2])
-        return String(format: "#%02lX%02lX%02lX", lround(Double(r * 255)), lround(Double(g * 255)), lround(Double(b * 255)))
-    }
-}

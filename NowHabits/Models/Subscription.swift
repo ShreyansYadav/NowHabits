@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-enum BillingPeriod: String, Codable, CaseIterable, Identifiable {
+enum BillingPeriod: String, Codable, CaseIterable, Identifiable, Sendable {
     case monthly
     case annual
 
@@ -9,74 +9,96 @@ enum BillingPeriod: String, Codable, CaseIterable, Identifiable {
     var label: String { self == .monthly ? "Monthly" : "Annual" }
 }
 
-enum SubscriptionTier: String, Codable, CaseIterable, Comparable {
-    case natural
-    case executive
-    case ultra
+enum SubscriptionTier: String, Codable, CaseIterable, Comparable, Identifiable, Sendable {
+    case free
+    case pro
+    case exclusive
+
+    var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .natural: return "Natural"
-        case .executive: return "Executive"
-        case .ultra: return "Ultra"
-        }
-    }
-
-    var maxShieldedApps: Int {
-        switch self {
-        case .natural: return 10
-        case .executive: return 20
-        case .ultra: return Int.max
-        }
-    }
-
-    var xpMultiplier: Double {
-        switch self {
-        case .natural: return 1.0
-        case .executive: return 1.5
-        case .ultra: return 2.0
+        case .free: return "Free"
+        case .pro: return "Pro"
+        case .exclusive: return "Exclusive"
         }
     }
 
     var maxHabits: Int {
         switch self {
-        case .natural: return 5
-        case .executive: return 20
-        case .ultra: return Int.max
+        case .free: return 5
+        case .pro: return 25
+        case .exclusive: return Int.max
         }
+    }
+
+    var xpMultiplier: Double {
+        switch self {
+        case .free: return 1.0
+        case .pro: return 1.5
+        case .exclusive: return 2.0
+        }
+    }
+
+    var canUseCustomTheme: Bool {
+        self == .exclusive
+    }
+
+    var canUseCustomBanners: Bool {
+        self == .exclusive
+    }
+
+    var canAccessFullAnalytics: Bool {
+        self == .pro || self == .exclusive
     }
 
     var badge: String? {
         switch self {
-        case .executive: return "MOST POPULAR"
-        default: return nil
+        case .pro: return "MOST POPULAR"
+        case .exclusive: return "CUSTOM STUDIO"
+        case .free: return nil
         }
     }
 
     var icon: String {
         switch self {
-        case .natural: return "checkmark.seal.fill"
-        case .executive: return "crown.fill"
-        case .ultra: return "sparkles"
+        case .free: return "checkmark.circle.fill"
+        case .pro: return "crown.fill"
+        case .exclusive: return "sparkles"
         }
     }
 
     var accentColor: Color {
         switch self {
-        case .natural: return .blue
-        case .executive: return .yellow
-        case .ultra: return .purple
+        case .free: return .blue
+        case .pro: return .purple
+        case .exclusive: return .orange
         }
     }
 
     var features: [String] {
         switch self {
-        case .natural:
-            return ["Shield up to 10 apps", "Friction screen with delay and reason", "Weekly summary and streaks", "Global leaderboard"]
-        case .executive:
-            return ["Shield up to 20 apps", "1.5x XP multiplier", "Executive shield skins and nameplates", "League season rewards"]
-        case .ultra:
-            return ["Unlimited shielded apps", "2x XP multiplier", "Full shield and nameplate catalog", "Ultra-exclusive awards"]
+        case .free:
+            return [
+                "Track up to 5 active habits",
+                "Daily streak & contribution grid",
+                "Light & Dark mode support",
+                "Global leaderboard access"
+            ]
+        case .pro:
+            return [
+                "Track up to 25 active habits",
+                "1.5x XP boost on every completion",
+                "Full time-filtered analytics & trends",
+                "Smart daily habit reminders"
+            ]
+        case .exclusive:
+            return [
+                "Unlimited active habits",
+                "2.0x XP boost & Exclusive badge",
+                "Custom App Color Theme Studio",
+                "Custom Habit Banners & Accent Gradients"
+            ]
         }
     }
 
@@ -85,11 +107,11 @@ enum SubscriptionTier: String, Codable, CaseIterable, Comparable {
     }
 
     func productID(for period: BillingPeriod) -> String {
-        "com.shreyans.Pause.\(rawValue).\(period.rawValue)"
+        "com.shreyans.NowHabits.\(rawValue).\(period.rawValue)"
     }
 
     static func parse(productID: String) -> (tier: SubscriptionTier, period: BillingPeriod)? {
-        for tier in allCases {
+        for tier in allCases where tier != .free {
             for period in BillingPeriod.allCases where tier.productID(for: period) == productID {
                 return (tier, period)
             }
@@ -98,7 +120,7 @@ enum SubscriptionTier: String, Codable, CaseIterable, Comparable {
     }
 }
 
-struct SubscriptionInfo: Codable, Equatable {
+struct SubscriptionInfo: Codable, Equatable, Sendable {
     var currentTier: SubscriptionTier? = nil
     var isTrialActive: Bool = false
     var trialStartedAt: Date?
@@ -107,7 +129,7 @@ struct SubscriptionInfo: Codable, Equatable {
     var purchaseHistory: [Purchase] = []
 }
 
-struct Purchase: Codable, Identifiable, Equatable {
+struct Purchase: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let productID: String
     let amount: Double

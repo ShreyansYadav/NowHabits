@@ -1,17 +1,18 @@
 import Foundation
-import Combine
 import StoreKit
+import Observation
 
+@Observable
 @MainActor
-final class StoreKitManager: ObservableObject {
+final class StoreKitManager {
     static let shared = StoreKitManager()
 
-    @Published private(set) var products: [String: Product] = [:]
-    @Published private(set) var info: SubscriptionInfo
-    @Published private(set) var isLoadingProducts = false
-    @Published var purchaseError: String?
+    private(set) var products: [String: Product] = [:]
+    private(set) var info: SubscriptionInfo
+    private(set) var isLoadingProducts = false
+    var purchaseError: String?
 
-    private let infoKey = "pause.subscription.info.v1"
+    private let infoKey = "nowhabits.subscription.info.v2"
     private var updatesTask: Task<Void, Never>?
 
     private init() {
@@ -29,20 +30,31 @@ final class StoreKitManager: ObservableObject {
         }
     }
 
-    var activeTier: SubscriptionTier? {
-        guard let tier = info.currentTier else { return nil }
+    /// Paid StoreKit entitlement tier (nil if expired or free)
+    var paidTier: SubscriptionTier? {
+        guard let tier = info.currentTier, tier != .free else { return nil }
         if let expiry = info.subscriptionExpiresAt, expiry < Date() { return nil }
         return tier
     }
 
-    var isSubscribed: Bool { activeTier != nil }
-    var isPremium: Bool { isSubscribed }
+    /// Effective tier factoring in active 7-day onboarding trial (grants Pro access during trial)
+    var effectiveTier: SubscriptionTier {
+        if let paid = paidTier {
+            return paid
+        }
+        if TrialAccessManager.shared.isTrialActive {
+            return .pro
+        }
+        return .free
+    }
+
+    var isSubscribed: Bool { paidTier != nil }
+    var isPremium: Bool { effectiveTier != .free }
 
     func product(for tier: SubscriptionTier, period: BillingPeriod) -> Product? {
         products[tier.productID(for: period)]
     }
 
-    /// Whole-percent saving of annual vs. twelve monthly payments, or nil if either price is missing.
     func annualSavingsPercent(for tier: SubscriptionTier) -> Int? {
         guard let monthly = product(for: tier, period: .monthly),
               let annual = product(for: tier, period: .annual) else { return nil }
@@ -57,7 +69,8 @@ final class StoreKitManager: ObservableObject {
         isLoadingProducts = true
         defer { isLoadingProducts = false }
 
-        let ids = SubscriptionTier.allCases.flatMap { tier in
+        let paidTiers = SubscriptionTier.allCases.filter { $0 != .free }
+        let ids = paidTiers.flatMap { tier in
             BillingPeriod.allCases.map { tier.productID(for: $0) }
         }
 
@@ -65,29 +78,33 @@ final class StoreKitManager: ObservableObject {
             let loaded = try await Product.products(for: ids)
             products = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
         } catch {
-            purchaseError = "Couldn't load plans. Check your connection and try again."
+            purchaseError = "Couldn't load NowHabits plans. Check your connection and try again."
         }
     }
 
-    func purchase(tier: SubscriptionTier, period: BillingPeriod) async {
+    func purchase(tier: SubscriptionTier, period: BillingPeriod) async -> Bool {
+        guard tier != .free else { return true }
         guard let product = product(for: tier, period: period) else {
             purchaseError = "That plan isn't available right now."
-            return
+            return false
         }
 
         do {
             switch try await product.purchase() {
             case .success(let result):
                 await process(result)
+                return true
             case .pending:
                 purchaseError = "Your purchase is waiting for approval."
+                return false
             case .userCancelled:
-                break
+                return false
             @unknown default:
-                break
+                return false
             }
         } catch {
             purchaseError = error.localizedDescription
+            return false
         }
     }
 
@@ -122,13 +139,16 @@ final class StoreKitManager: ObservableObject {
             updated.trialStartedAt = isTrial ? best.transaction.purchaseDate : nil
             updated.trialExpiresAt = isTrial ? best.transaction.expirationDate : nil
         } else {
-            updated.currentTier = nil
+            updated.currentTier = .free
             updated.subscriptionExpiresAt = nil
             updated.isTrialActive = false
             updated.trialStartedAt = nil
             updated.trialExpiresAt = nil
         }
         save(updated)
+
+        // Automatically degrade Exclusive features if user downgraded
+        ThemeManager.shared.enforcePlanEntitlements(for: effectiveTier)
     }
 
     private func process(_ result: VerificationResult<Transaction>) async {
