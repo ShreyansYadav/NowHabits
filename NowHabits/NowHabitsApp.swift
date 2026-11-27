@@ -17,8 +17,6 @@ struct NowHabitsApp: App {
             Group {
                 if !isOnboardingCompleted {
                     OnboardingView(isOnboardingCompleted: $isOnboardingCompleted)
-                } else if !authManager.isSignedIn {
-                    SignInView()
                 } else {
                     MainTabView()
                 }
