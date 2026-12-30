@@ -211,12 +211,57 @@ final class OnboardingState {
     }
 
     func generatePersonalizedPlan() {
-        plannedHabits = [
-            PlannedHabitItem(title: "Drink a glass of water", durationLabel: "1 min", slot: .morning, category: .health, symbolName: "drop.fill", colorHex: "#75805B"),
-            PlannedHabitItem(title: "10 minutes of focused work", durationLabel: "10 min", slot: .daytime, category: .skill, symbolName: "laptopcomputer", colorHex: "#493D31")
-        ]
-        planRationale = "Your routine is designed around your daily window to ensure lasting consistency."
+        var items: [PlannedHabitItem] = []
+
+        let chosenSlot: PlanSlot
+        switch preferredWindow {
+        case .earlyMorning, .morning:
+            chosenSlot = .morning
+        case .afternoon, .flexible:
+            chosenSlot = .daytime
+        case .evening, .beforeBed:
+            chosenSlot = .evening
+        }
+
+        let areasToUse = Array(selectedFocusAreas) + FocusAreaOption.allCases.filter { !selectedFocusAreas.contains($0) }
+
+        for area in areasToUse where items.count < targetHabitCount {
+            let title: String
+            switch area {
+            case .health:
+                title = "Drink a glass of water"
+            case .fitness:
+                title = "Move or stretch"
+            case .focus:
+                title = "Deep work and focus"
+            case .wellbeing:
+                title = "Do yoga or meditation"
+            case .sleep:
+                title = "Get a good amount of sleep"
+            case .learning:
+                title = "Learn a new topic"
+            case .relationships:
+                title = "Text or call a friend or family member"
+            case .finance:
+                title = "Review today's spending"
+            }
+
+            items.append(
+                PlannedHabitItem(
+                    title: title,
+                    durationLabel: dailyTime.rawValue,
+                    slot: chosenSlot,
+                    category: area.habitCategory,
+                    symbolName: area.symbol,
+                    colorHex: "#75805B"
+                )
+            )
+        }
+
+        plannedHabits = items
+        planRationale = "Your routine is designed around \(preferredWindow.rawValue.lowercased()) to ensure lasting consistency."
     }
+
 
     func finalizeAndSave(to context: ModelContext) async {
         for item in plannedHabits where item.isIncluded {
@@ -235,5 +280,15 @@ final class OnboardingState {
             context.insert(habit)
         }
         try? context.save()
+        
+        
+        // 1. If userName is not empty, save it to UserDefaults under "user_profile_name"
+        if !userName.trimmingCharacters(in: .whitespaces).isEmpty {
+            UserDefaults.standard.set(userName, forKey: "user_profile_name")
+        }
+        // 2. If userEmail is not empty, save it to UserDefaults under "user_profile_email"
+        if !userEmail.trimmingCharacters(in: .whitespaces).isEmpty {
+            UserDefaults.standard.set(userEmail, forKey: "user_profile_email")
+        }
     }
 }

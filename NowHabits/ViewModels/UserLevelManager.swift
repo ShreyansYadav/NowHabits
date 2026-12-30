@@ -11,7 +11,7 @@ enum RankTier: String, CaseIterable {
     var icon: String {
         switch self {
         case .bronze: return "shield.fill"
-        case .silver: return "shield.hollow"
+        case .silver: return "shield"
         case .gold: return "crown.fill"
         case .platinum: return "sparkles"
         case .diamond: return "rhombus.fill"
