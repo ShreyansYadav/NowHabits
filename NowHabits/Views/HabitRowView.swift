@@ -32,7 +32,7 @@ struct HabitRowView: View {
                     // Black Scribble Overlay
                     if habit.isCompletedToday {
                         ScribbleLineShape()
-                            .stroke(Color.black.opacity(0.85), lineWidth: 2)
+                            .stroke(Color.primary, lineWidth: 2)
                             .frame(height: 8)
                     }
                 }

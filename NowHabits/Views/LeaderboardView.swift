@@ -78,9 +78,9 @@ struct LeaderboardView: View {
                             }
                         }
 
-                        // MARK: - Full Leaderboard List (Players + NPCs)
+                        // MARK: - Full Leaderboard List
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("ALL PLAYERS & COMPETITORS")
+                            Text("ALL PLAYERS")
                                 .font(.system(size: 11, weight: .black, design: .rounded))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 4)
@@ -90,7 +90,6 @@ struct LeaderboardView: View {
                                     .frame(maxWidth: .infinity, minHeight: 100)
                             } else {
                                 // LazyVStack used for better memory management with potential large data sets
-                                // Note: Keep leaderboard entries minimal or paginate if list grows large for smooth scrolling
                                 LazyVStack(spacing: 8) {
                                     ForEach(leaderboardManager.leaderboardEntries.indices, id: \.self) { i in
                                         let entry = leaderboardManager.leaderboardEntries[i]
@@ -189,25 +188,14 @@ struct LeaderboardRowView: View {
 
             Image(systemName: entry.avatarIcon)
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(entry.isNPC ? .purple : .blue)
+                .foregroundStyle(.blue)
                 .frame(width: 32, height: 32)
-                .background((entry.isNPC ? Color.purple : Color.blue).opacity(0.12), in: Circle())
+                .background(Color.blue.opacity(0.12), in: Circle())
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(entry.name)
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.primary)
-
-                    if entry.isNPC {
-                        Text("BOT")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(Color.primary.opacity(0.06), in: Capsule())
-                    }
-                }
+                Text(entry.name)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.primary)
             }
 
             Spacer()
@@ -236,4 +224,3 @@ extension DynamicLeaderboardManager {
     LeaderboardView()
         .modelContainer(for: Habit.self, inMemory: true)
 }
-

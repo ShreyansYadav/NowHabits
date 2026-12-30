@@ -17,7 +17,6 @@ struct LeaderboardEntry: Identifiable, Equatable {
     let id: String
     let name: String
     let xp: Int
-    let isNPC: Bool
     let avatarIcon: String
 }
 
@@ -41,7 +40,7 @@ final class DynamicLeaderboardManager {
 
     private init() {}
 
-    /// Loads Game Center scores and merges them with dynamic NPCs
+    /// Loads Game Center scores including the local user if not present
     @MainActor
     func loadLeaderboard(userXP: Int) async {
         isLoading = true
@@ -70,7 +69,6 @@ final class DynamicLeaderboardManager {
                                 id: entry.player.gamePlayerID,
                                 name: entry.player.displayName,
                                 xp: entry.score,
-                                isNPC: false,
                                 avatarIcon: "person.crop.circle.fill"
                             )
                         )
@@ -89,57 +87,15 @@ final class DynamicLeaderboardManager {
                     id: "local_user",
                     name: currentUserName,
                     xp: userXP,
-                    isNPC: false,
                     avatarIcon: "person.circle.fill"
                 )
             )
         }
 
-        // 3. Generate dynamic NPCs to ensure at least 10-15 entries on the leaderboard
-        let targetTotalCount = 12
-        let neededNPCs = max(0, targetTotalCount - realEntries.count)
-        let npcEntries = generateDynamicNPCs(count: neededNPCs)
-
-        // 4. Combine real users + NPCs and sort by highest XP
-        let newEntries = (realEntries + npcEntries).sorted { $0.xp > $1.xp }
+        // 3. Sort by highest XP and update leaderboard entries
+        let newEntries = realEntries.sorted { $0.xp > $1.xp }
         if newEntries != self.leaderboardEntries {
             self.leaderboardEntries = newEntries
         }
-    }
-
-    /// Generates realistic NPCs whose XP grows day by day
-    private func generateDynamicNPCs(count: Int) -> [LeaderboardEntry] {
-        let npcPool = [
-            ("Alex R.", "bolt.fill"),
-            ("Jordan M.", "flame.fill"),
-            ("Taylor S.", "star.fill"),
-            ("Morgan K.", "crown.fill"),
-            ("Sam P.", "sparkles"),
-            ("Chris D.", "shield.fill"),
-            ("Riley B.", "trophy.fill"),
-            ("Casey W.", "target"),
-            ("Dakota L.", "waveform"),
-            ("Skyler T.", "heart.fill")
-        ]
-
-        var npcs: [LeaderboardEntry] = []
-        npcs.reserveCapacity(min(count, npcPool.count))
-
-        for i in 0..<min(count, npcPool.count) {
-            let (name, icon) = npcPool[i]
-            let totalNPCXP = LeaderboardXPModel.staggeredBotXP(index: i, botCount: count)
-
-            npcs.append(
-                LeaderboardEntry(
-                    id: "npc_\(i)",
-                    name: name,
-                    xp: totalNPCXP,
-                    isNPC: true,
-                    avatarIcon: icon
-                )
-            )
-        }
-
-        return npcs
     }
 }
