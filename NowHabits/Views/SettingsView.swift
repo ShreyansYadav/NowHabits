@@ -14,8 +14,8 @@ struct SettingsView: View {
     @State private var showingPaywall: Bool = false
     
     // AppStorage State Properties
-    @AppStorage("user_profile_name") private var userName: String = "Shreyans Yadav"
-    @AppStorage("user_profile_email") private var userEmail: String = "shreyans@nowhabits.app"
+    @AppStorage("user_profile_name") private var userName: String = "User Name"
+    @AppStorage("user_profile_email") private var userEmail: String = "username@nowhabits.app"
     @AppStorage("app_theme_mode") private var selectedTheme: AppTheme = .system
     @AppStorage("enable_haptics") private var enableHaptics: Bool = true
     @AppStorage("enable_daily_reminder") private var enableDailyReminder: Bool = true

@@ -280,5 +280,15 @@ final class OnboardingState {
             context.insert(habit)
         }
         try? context.save()
+        
+        
+        // 1. If userName is not empty, save it to UserDefaults under "user_profile_name"
+        if !userName.trimmingCharacters(in: .whitespaces).isEmpty {
+            UserDefaults.standard.set(userName, forKey: "user_profile_name")
+        }
+        // 2. If userEmail is not empty, save it to UserDefaults under "user_profile_email"
+        if !userEmail.trimmingCharacters(in: .whitespaces).isEmpty {
+            UserDefaults.standard.set(userEmail, forKey: "user_profile_email")
+        }
     }
 }
