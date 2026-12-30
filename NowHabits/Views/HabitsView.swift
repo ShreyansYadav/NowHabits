@@ -8,6 +8,8 @@ import SwiftData
 import StoreKit
 
 struct HabitsView: View {
+    
+    @AppStorage("enable_haptics") private var enableHaptics: Bool = true
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Query(sort: \Habit.habitStartedAt, order: .reverse) private var habits: [Habit]
@@ -16,6 +18,7 @@ struct HabitsView: View {
     @State private var themeManager = ThemeManager.shared
     @State private var showingPaywallSheet = false
     @State private var showingAddHabitSheet = false
+    
 
     // Arc Celebration Popup States
     @State private var showArcPopup = false
@@ -45,6 +48,15 @@ struct HabitsView: View {
                                 showingAddHabitSheet = true
                             }
                         }
+                        
+                        MomentumCardView(
+                            
+                            level: UserLevelManager.shared.currentLevel,
+                            currentXP: UserLevelManager.shared.totalXP,
+                            nextLevelXP: UserLevelManager.shared.xpForNextLevel,
+                            progress: UserLevelManager.shared.levelProgress,
+                            streak: habits.map(\.currentStreak).max() ?? 0
+                        )
 
                         if habits.isEmpty {
                             ContentUnavailableView {
@@ -88,7 +100,9 @@ struct HabitsView: View {
                     .ignoresSafeArea()
                 )
             }
-            .sensoryFeedback(.impact(weight: .medium), trigger: toggleFeedback)
+            .sensoryFeedback(.impact(weight: .medium), trigger: toggleFeedback) { _, _ in
+                enableHaptics
+            }
             .onAppear {
                 verifyDailyRolloverResets()
             }
@@ -214,6 +228,64 @@ struct DashboardHeaderView: View {
         }
         .padding(.horizontal)
         .padding(.top, 10)
+    }
+}
+
+struct MomentumCardView: View {
+    let level: Int
+    let currentXP: Int
+    let nextLevelXP: Int
+    let progress: Double
+    let streak: Int
+    
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Your momentum")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.white.opacity(0.65))
+                    Text("Level \(level)")
+                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                
+                Spacer()
+                
+                HStack(spacing: 6) {
+                    Image(systemName: "flame.fill")
+                    Text("\(streak) Day Streak")
+                }
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color(red: 232/255, green: 122/255, blue: 62/255))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color(red: 58/255, green: 42/255, blue: 32/255), in: Capsule())
+            }
+        
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.white.opacity(0.12))
+                    Capsule()
+                        .fill(Color(red: 232/255, green: 122/255, blue: 62/255))
+                        .frame(width: geo.size.width * min(max(progress, 0), 1))
+                }
+            }
+            .frame(height: 10)
+            
+            HStack {
+                Text("\(currentXP) XP")
+                Spacer()
+                Text("\(nextLevelXP) XP")
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(Color.white.opacity(0.65))
+
+        }
+        .padding(20)
+        .background(Color(red: 34/255, green: 30/255, blue: 26/255), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.horizontal)
     }
 }
 
