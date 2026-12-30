@@ -12,7 +12,7 @@ struct LeaderboardView: View {
     @State private var leaderboardManager = DynamicLeaderboardManager.shared
 
     private var totalStreakDays: Int { habits.reduce(0) { $0 + $1.completedDays } }
-    private var totalXP: Int { totalStreakDays * 25 }
+    private var totalXP: Int { UserLevelManager.shared.totalXP }
 
     var body: some View {
         NavigationStack {

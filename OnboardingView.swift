@@ -407,7 +407,13 @@ private struct HardPaywallStepView: View {
                 }
             }
             Button("Continue with Free Plan", action: onContinue).font(.footnote.weight(.medium)).foregroundStyle(OnboardingPalette.secondaryText).padding(.bottom, 20)
-        }.padding(.horizontal, 24)
+        }
+        .padding(.horizontal, 24)
+        .task{
+            if storeManager.products.isEmpty {
+                await storeManager.loadProducts()
+            }
+        }
     }
 }
 

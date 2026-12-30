@@ -5,6 +5,7 @@
 
 import SwiftUI
 import StoreKit
+import SwiftData
 
 struct SettingsView: View {
     @State private var storeManager = StoreKitManager.shared
@@ -12,6 +13,7 @@ struct SettingsView: View {
     @State private var themeManager = ThemeManager.shared
     @State private var authManager = AuthManager.shared
     @State private var showingPaywall: Bool = false
+    
     
     // AppStorage State Properties
     @AppStorage("user_profile_name") private var userName: String = "User Name"
@@ -22,11 +24,14 @@ struct SettingsView: View {
     @AppStorage("daily_reminder_timestamp") private var reminderTimestamp: Double = Date().timeIntervalSince1970
     @AppStorage("sound_effects_enabled") private var enableSoundEffects: Bool = true
     
+    
     @State private var showingEditProfile: Bool = false
-    @State private var showingExportAlert: Bool = false
     @State private var showingClearDataAlert: Bool = false
     @State private var showingSignOutAlert: Bool = false
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.modelContext) private var modelContext
+    
+    @Query private var habits: [Habit]
 
     private var activeAccent: Color {
         themeManager.activePrimaryAccent(for: storeManager.effectiveTier)
@@ -235,13 +240,6 @@ struct SettingsView: View {
 
                 // Section 6: Data Management & Privacy
                 Section("Data & Privacy") {
-                    Button {
-                        showingExportAlert = true
-                    } label: {
-                        Label("Export Habit Data (JSON)", systemImage: "square.and.arrow.up.fill")
-                            .foregroundStyle(.primary)
-                    }
-
                     Button(role: .destructive) {
                         showingClearDataAlert = true
                     } label: {
@@ -266,12 +264,12 @@ struct SettingsView: View {
                             .foregroundStyle(.yellow)
                     }
 
-                    Link(destination: URL(string: "https://nowhabits.app/privacy")!) {
+                    Link(destination: URL(string: "https://github.com/ShreyansYadav/NowHabits/blob/main/privacy.html")!) {
                         Label("Privacy Policy", systemImage: "hand.raised.fill")
                             .foregroundStyle(.primary)
                     }
 
-                    Link(destination: URL(string: "https://nowhabits.app/terms")!) {
+                    Link(destination: URL(string: "https://github.com/ShreyansYadav/NowHabits/blob/main/terms.html")!) {
                         Label("Terms of Service", systemImage: "doc.text.fill")
                             .foregroundStyle(.primary)
                     }
@@ -301,14 +299,21 @@ struct SettingsView: View {
             .sheet(isPresented: $showingPaywall) {
                 PaywallView(storeKit: storeManager)
             }
-            .alert("Export Data", isPresented: $showingExportAlert) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text("Your habits log has been prepared for backup.")
-            }
             .alert("Clear Data", isPresented: $showingClearDataAlert) {
                 Button("Cancel", role: .cancel) { }
-                Button("Delete", role: .destructive) { }
+                Button("Delete", role: .destructive) { for habit in habits {
+                    habit.completionHistory.removeAll()
+                    habit.completedDays = 0
+                    habit.progress = 0
+                    habit.isCompletedToday = false
+                    
+                }
+                    UserLevelManager.shared.currentStreak = 0
+                    UserLevelManager.shared.totalXP = 0
+                    UserLevelManager.shared.currentLevel = 1
+                    
+                    try? modelContext.save()
+                }
             } message: {
                 Text("Are you sure you want to reset your completion history? This action cannot be undone.")
             }

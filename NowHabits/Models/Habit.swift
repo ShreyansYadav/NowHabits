@@ -126,20 +126,30 @@ public final class Habit {
         
         guard !uniqueDates.isEmpty else { return 0 }
         
-        let today = calendar.startOfDay(for: Date())
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        // 1. Decide the max days allowed between completions based on frequency
+        let allowedGapDays: Int
+        switch habitFrequency {
+        case .daily: allowedGapDays = 1
+        case .weekly: allowedGapDays = 7
+        case .monthly: allowedGapDays = 30
+        }
         
-        guard uniqueDates[0] == today || uniqueDates[0] == yesterday else {
+        // 2. Check if the most recent completion is still within the allowed window from today
+        let today = calendar.startOfDay(for: Date())
+        let daysSinceLast = calendar.dateComponents([.day], from: uniqueDates[0], to: today).day ?? 0
+        guard daysSinceLast <= allowedGapDays else {
             return 0
         }
         
-        var streak = 0
-        var checkDate = uniqueDates[0]
-        
-        for date in uniqueDates {
-            if date == checkDate {
+        // 3. Count consecutive completions where the gap never exceeds allowedGapDays
+        var streak = 1
+        for index in 0..<(uniqueDates.count - 1) {
+            let newerDate = uniqueDates[index]
+            let olderDate = uniqueDates[index + 1]
+            let gap = calendar.dateComponents([.day], from: olderDate, to: newerDate).day ?? 0
+            
+            if gap <= allowedGapDays {
                 streak += 1
-                checkDate = calendar.date(byAdding: .day, value: -1, to: checkDate)!
             } else {
                 break
             }
@@ -147,6 +157,7 @@ public final class Habit {
         
         return streak
     }
+
     
     public func autoResetDailyStatus() {
         let calendar = Calendar.current

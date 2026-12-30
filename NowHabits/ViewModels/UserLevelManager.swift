@@ -33,9 +33,22 @@ enum RankTier: String, CaseIterable {
 
 @Observable
 final class UserLevelManager {
-    var totalXP: Int = 180
-    var currentLevel: Int = 2
-    var currentStreak: Int = 4
+    static let shared = UserLevelManager()
+    private let xpKey = "nowhabits.totalXP"
+
+    var totalXP: Int = 0 {
+        didSet {
+            UserDefaults.standard.set(totalXP, forKey: xpKey)
+        }
+    }
+    var currentLevel: Int = 1
+    var currentStreak: Int = 0
+    
+    init() {
+        let saved = UserDefaults.standard.integer(forKey: xpKey)
+        self.totalXP = saved
+        self.currentLevel = (saved / 100) + 1
+    }
     
     var xpForNextLevel: Int {
         currentLevel * 100

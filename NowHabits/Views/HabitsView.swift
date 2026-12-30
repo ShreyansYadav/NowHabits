@@ -123,6 +123,8 @@ struct HabitsView: View {
     }
 
     private func toggleHabitCompletion(_ habit: Habit) {
+        let xpPoints = Int((25.0 * storeManager.effectiveTier.xpMultiplier).rounded())
+
         toggleFeedback.toggle()
 
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
@@ -131,9 +133,11 @@ struct HabitsView: View {
             if habit.isCompletedToday {
                 habit.completedDays += 1
                 habit.completionHistory.append(Date())
+                UserLevelManager.shared.addXP(xpPoints)
+
                 
                 activeHabitName = habit.habitName
-                activeCount = habit.completedDays
+                activeCount = habit.currentStreak
                 
                 Task {
                     try? await Task.sleep(for: .milliseconds(100))
@@ -144,6 +148,8 @@ struct HabitsView: View {
                 let calendar = Calendar.current
                 let today = calendar.startOfDay(for: Date())
                 habit.completionHistory.removeAll { calendar.isDate($0, inSameDayAs: today) }
+                UserLevelManager.shared.removeXP(xpPoints)
+
             }
 
             let baseRequiredDays: Double = habit.habitFrequency == .daily ? 21.0 : (habit.habitFrequency == .weekly ? 4.0 : 1.0)
@@ -272,8 +278,8 @@ struct InteractiveHabitCard: View {
                     }
                     
                     HStack(spacing: 6) {
-                        Label("\(habit.completedDays) Days", systemImage: "flame.fill")
-                            .foregroundStyle(habit.completedDays > 0 ? .orange : .secondary)
+                        Label("\(habit.currentStreak) Days", systemImage: "flame.fill")
+                            .foregroundStyle(habit.currentStreak > 0 ? .orange : .secondary)
                         
                         Text("•").foregroundStyle(.tertiary)
                         

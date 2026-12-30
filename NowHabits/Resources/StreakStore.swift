@@ -38,10 +38,7 @@ public final class StreakStore {
         self.calendar = calendar
     }
 
-    // Completing once on a day must set the streak to 1.
-    // Completing on the next calendar day must increment the streak.
-    // Completing twice on the same day must not change the streak.
-    // Missing at least one calendar day resets the streak to 1 on next completion.
+   
     public func completeToday() {
         let today = calendar.startOfDay(for: clock.now())
 
