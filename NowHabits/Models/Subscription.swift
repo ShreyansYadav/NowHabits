@@ -26,7 +26,7 @@ enum SubscriptionTier: String, Codable, CaseIterable, Comparable, Identifiable, 
 
     var maxHabits: Int {
         switch self {
-        case .free: return 5
+        case .free: return 3
         case .pro: return 25
         case .exclusive: return Int.max
         }
@@ -76,11 +76,13 @@ enum SubscriptionTier: String, Codable, CaseIterable, Comparable, Identifiable, 
         }
     }
 
+    
+    
     var features: [String] {
         switch self {
         case .free:
             return [
-                "Track up to 5 active habits",
+                "Track up to 3 active habits",
                 "Daily streak & contribution grid",
                 "Light & Dark mode support",
                 "Global leaderboard access"

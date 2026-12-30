@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A36BAFB7301DEBA70051477B /* NowHabitsWatch Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A36BAFAD301DEBA50051477B /* NowHabitsWatch Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A38679DD30E549F300F21F8C /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C76EBE30B3603E00CE2D0B /* Color+Hex.swift */; };
 		A3C76EBF30B3603E00CE2D0B /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3C76EBE30B3603E00CE2D0B /* Color+Hex.swift */; };
 		A3DA9333303F59D900AB4DC5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9332303F59D900AB4DC5 /* Theme.swift */; };
 		A3DA9335303F5A2100AB4DC5 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DA9334303F5A2100AB4DC5 /* OnboardingView.swift */; };
@@ -241,6 +242,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A38679DD30E549F300F21F8C /* Color+Hex.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

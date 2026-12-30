@@ -3,6 +3,7 @@
 
 import SwiftUI
 import SwiftData
+import WatchKit
 
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
@@ -184,8 +185,8 @@ struct WatchHabitCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: "flame.fill")
                             .font(.system(size: 9))
-                            .foregroundStyle(habit.completedDays > 0 ? .orange : .secondary)
-                        Text("\(habit.completedDays) Days")
+                            .foregroundStyle(habit.currentStreak > 0 ? .orange : .secondary)
+                        Text("\(habit.currentStreak) Days")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.secondary)
                     }

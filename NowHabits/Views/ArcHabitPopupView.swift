@@ -4,6 +4,7 @@ struct ArcHabitPopupView: View {
     @Binding var isPresented: Bool
     let habitName: String
     let streakCount: Int
+    var streakUnit: String = "DAY"
     
     // Internal Animation States
     @State private var animateItems = false
@@ -18,9 +19,10 @@ struct ArcHabitPopupView: View {
                 .ignoresSafeArea()
                 .onTapGesture { dismiss() }
 
-            // 2. CONFETTI PARTICLES (Duolingo Style)
+            // 2. ANIMATED CONFETTI PARTICLES
             if animateItems {
                 ConfettiCannon()
+                    .allowsHitTesting(false)
             }
 
             // 3. THE CELEBRATION CARD
@@ -48,15 +50,18 @@ struct ArcHabitPopupView: View {
                         .kerning(2)
                         .foregroundStyle(.white.opacity(0.6))
                     
-                    ZStack(alignment: .leading) {
+                    ZStack(alignment: .center) {
                         Text(habitName)
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.65)
                         
                         // Scribble Line that draws itself
                         ScribbleLineShape()
                             .trim(from: 0, to: scribbleProgress)
-                            .stroke(Color.black.opacity(0.7), lineWidth: 4)
+                            .stroke(Color.black.opacity(0.75), lineWidth: 4)
                             .frame(height: 12)
                             .offset(y: 2)
                     }
@@ -69,7 +74,7 @@ struct ArcHabitPopupView: View {
                         .foregroundColor(.white)
                         .contentTransition(.numericText())
                     
-                    Text("DAY STREAK")
+                    Text("\(streakUnit) STREAK")
                         .font(.system(size: 16, weight: .heavy))
                         .foregroundColor(.white.opacity(0.8))
                 }
@@ -88,7 +93,7 @@ struct ArcHabitPopupView: View {
                 }
                 .padding(.top, 10)
             }
-            .padding(40)
+            .padding(32)
             .background(
                 RoundedRectangle(cornerRadius: 40)
                     .fill(LinearGradient(colors: [Color.orange, Color(red: 0.9, green: 0.2, blue: 0.0)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -97,23 +102,22 @@ struct ArcHabitPopupView: View {
                             .stroke(.white.opacity(0.2), lineWidth: 1)
                     )
             )
-            .frame(width: 350)
+            .frame(maxWidth: 350)
+            .padding(.horizontal, 20)
             .scaleEffect(animateItems ? 1.0 : 0.8)
             .opacity(animateItems ? 1 : 0)
             .rotation3DEffect(.degrees(animateItems ? 0 : 10), axis: (x: 1, y: 0, z: 0))
         }
         .onAppear {
-            // Sequence the animations
             withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
                 animateItems = true
             }
             
-            // Wait a beat, then draw the scribble check
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 withAnimation(.easeInOut(duration: 0.6)) {
                     scribbleProgress = 1.0
                 }
-                flameScale = 1.15 // Start the waver
+                flameScale = 1.15
             }
         }
     }
@@ -125,18 +129,33 @@ struct ArcHabitPopupView: View {
     }
 }
 
-// MARK: - Creative Confetti Subview
+// MARK: - Animated Confetti Subview
 struct ConfettiCannon: View {
+    private let colors: [Color] = [.yellow, .orange, .white, .pink, .mint]
+
     var body: some View {
         TimelineView(.animation) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
             Canvas { context, size in
-                for i in 0...20 {
-                    let x = size.width * (0.5 + 0.5 * cos(Double(i) * 0.5))
-                    let y = size.height * (0.2 + 0.8 * sin(Double(i) * 0.2))
-                    context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 10, height: 10)), with: .color(.orange.opacity(0.3)))
+                guard size.width > 0, size.height > 0 else { return }
+                
+                for i in 0..<35 {
+                    let seed = Double(i)
+                    let speed = 120.0 + (seed.truncatingRemainder(dividingBy: 5)) * 35.0
+                    let xBase = (seed * 67.3).truncatingRemainder(dividingBy: size.width)
+                    let sway = sin(time * 2.5 + seed) * 18.0
+                    let x = xBase + sway
+                    let y = (seed * 43.0 + time * speed).truncatingRemainder(dividingBy: size.height + 40) - 20
+                    
+                    let particleSize = 7.0 + (seed.truncatingRemainder(dividingBy: 4)) * 2.0
+                    let rect = CGRect(x: x, y: y, width: particleSize, height: particleSize)
+                    let color = colors[i % colors.count].opacity(0.85)
+                    
+                    context.fill(Path(ellipseIn: rect), with: .color(color))
                 }
             }
         }
+        .ignoresSafeArea()
     }
 }
 

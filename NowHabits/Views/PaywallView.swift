@@ -169,7 +169,7 @@ struct PaywallView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.secondary)
             }
-            Text("Includes up to 5 habits, daily streaks, dark mode, and global leaderboard.")
+            Text("Includes up to 3 habits, daily streaks, dark mode, and global leaderboard.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

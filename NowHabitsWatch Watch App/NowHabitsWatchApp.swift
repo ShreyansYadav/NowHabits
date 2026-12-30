@@ -3,6 +3,7 @@
 
 import SwiftUI
 import SwiftData
+import WatchKit
 
 @main
 struct NowHabitsWatchApp: App {
@@ -11,6 +12,7 @@ struct NowHabitsWatchApp: App {
             ContentView()
         }
         // Attach SwiftData Habit model to watchOS root
-        .modelContainer(for: Habit.self)
+        .modelContainer(SharedContainer.shared)
     }
 }
+

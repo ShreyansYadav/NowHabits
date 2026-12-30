@@ -337,7 +337,7 @@ struct SettingsView: View {
             return "7-day Pro trial active until \(endDate.formatted(.dateTime.month(.abbreviated).day().year()))"
         }
 
-        return "NowHabits Free Plan (up to 5 habits)"
+        return "NowHabits Free Plan (up to 3 habits)"
     }
 
     private func getInitials(name: String) -> String {
